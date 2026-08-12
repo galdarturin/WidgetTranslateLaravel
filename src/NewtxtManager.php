@@ -130,17 +130,26 @@ class NewtxtManager
         $store = $this->cacheStore();
         $cached = $store->get($cacheKey);
         if (is_array($cached) && $this->isRenderedPageReady($cached, $languageCode)) {
-            $cached['fromLocalCache'] = true;
-            $cached['cacheSource'] = 'laravel-cache';
+            if ($this->renderedAssetsMatchRecordedSource($cached, $path, $options)) {
+                $cached['fromLocalCache'] = true;
+                $cached['cacheSource'] = 'laravel-cache';
 
-            return $cached;
+                return $cached;
+            }
+
+            $options['forceRefreshCache'] = true;
         }
         if ($cached !== null) {
             $store->forget($cacheKey);
         }
 
-        $rendered = $this->localRenderedPageSnapshot($languageCode, $path, $options)
-            ?? $this->renderPage($languageCode, $path, $options);
+        $rendered = $this->localRenderedPageSnapshot($languageCode, $path, $options);
+        if (is_array($rendered) && !$this->renderedAssetsMatchRecordedSource($rendered, $path, $options)) {
+            $rendered = null;
+            $options['forceRefreshCache'] = true;
+        }
+
+        $rendered ??= $this->renderPage($languageCode, $path, $options);
 
         if (is_array($rendered) && $this->isRenderedPageReady($rendered, $languageCode)) {
             $store->put($cacheKey, $rendered, $ttl);
@@ -356,6 +365,7 @@ class NewtxtManager
             'path' => $path,
             'urlMode' => $urlMode,
             'htmlHash' => $this->hasher->htmlHash($html),
+            'assetHash' => $this->hasher->assetHash($html),
             'pageHash' => $this->hasher->pageHash($siteId, $sourceLanguage, $urlMode, $path, $html, $version),
             'pageHashVersion' => $version,
             'source' => 'laravel-response',
@@ -812,13 +822,16 @@ class NewtxtManager
             $rendered['html'] = $html;
         }
 
+        $rendered['assetHash'] = $this->hasher->assetHash($html);
+
         $allowsPartialTranslations = filter_var(
             $options['allowPartialTranslations'] ?? false,
             FILTER_VALIDATE_BOOL,
             FILTER_NULL_ON_FAILURE,
         ) === true;
         $rendered['translationReady'] = !$allowsPartialTranslations
-            && $this->isRenderedPageReady($rendered, $languageCode);
+            && $this->isRenderedPageReady($rendered, $languageCode)
+            && $this->renderedAssetsMatchRecordedSource($rendered, $path, $options);
         if (!$rendered['translationReady']) {
             return $rendered;
         }
@@ -1560,6 +1573,54 @@ class NewtxtManager
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Reject translated snapshots whose frontend assets no longer match the
+     * latest source response recorded by the host application.
+     */
+    private function renderedAssetsMatchRecordedSource(array $rendered, string $path, array $options): bool
+    {
+        $sourceAssetHash = $this->recordedSourceAssetHash($path, $options);
+        if ($sourceAssetHash === null) {
+            return true;
+        }
+
+        $renderedAssetHash = trim((string) ($rendered['assetHash'] ?? ''));
+        if ($renderedAssetHash === '' && isset($rendered['html']) && is_string($rendered['html'])) {
+            $renderedAssetHash = (string) ($this->hasher->assetHash($rendered['html']) ?? '');
+        }
+
+        return $renderedAssetHash !== '' && hash_equals($sourceAssetHash, $renderedAssetHash);
+    }
+
+    /**
+     * Read the current source-page asset fingerprint without loading source
+     * HTML or exposing project-local storage paths.
+     */
+    private function recordedSourceAssetHash(string $path, array $options): ?string
+    {
+        $siteId = $this->siteId();
+        if ($siteId === '') {
+            return null;
+        }
+
+        try {
+            $metadata = $this->snapshots->metadata(
+                $siteId,
+                $this->sourceLanguage(),
+                (string) ($options['urlMode'] ?? $this->urlMode()),
+                $path,
+                (string) ($options['query'] ?? ''),
+                $this->pageHashVersion(),
+            );
+        } catch (Throwable) {
+            return null;
+        }
+
+        $assetHash = trim((string) ($metadata['assetHash'] ?? ''));
+
+        return $assetHash !== '' ? $assetHash : null;
     }
 
     /**

@@ -679,6 +679,95 @@ class SeoMiddlewareIntegrationTest extends TestCase
         }
     }
 
+    public function test_frontend_asset_change_refreshes_translated_snapshot_before_serving_it(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/newtxt-laravel-assets-' . bin2hex(random_bytes(6));
+        $sourceAsset = 'app-a';
+        $renderRequests = 0;
+        $forceRefreshValues = [];
+        $settings = [
+            'siteId' => '00000000-0000-0000-0000-000000000013',
+            'publicKey' => 'public-site-key',
+            'sourceLanguage' => 'en',
+            'defaultUrlMode' => 'path',
+            'navigationMode' => 'redirect',
+            'translationMode' => 'seo',
+            'cacheTranslatedPages' => true,
+            'targetLanguages' => [
+                ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
+            ],
+        ];
+
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.account_settings_cache_ttl', 0);
+        config()->set('newtxt.cache_ttl', 86400);
+        config()->set('newtxt.refresh_rendered_pages_after_local_hit', false);
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () use (&$sourceAsset) {
+            return response(<<<HTML
+                <html><head><title>Source</title><link rel="stylesheet" href="/build/{$sourceAsset}.css"><script type="module" src="/build/{$sourceAsset}.js"></script></head><body><main>Source</main></body></html>
+                HTML, 200)->header('Content-Type', 'text/html; charset=UTF-8');
+        })->where('path', '.*');
+
+        try {
+            Http::fake([
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$forceRefreshValues, &$renderRequests) {
+                    $renderRequests++;
+                    $forceRefreshValues[] = (bool) ($request->data()['forceRefreshCache'] ?? false);
+                    $asset = $renderRequests === 1 ? 'app-a' : 'app-b';
+
+                    return Http::response([
+                        'siteId' => '00000000-0000-0000-0000-000000000013',
+                        'languageCode' => 'fr',
+                        'path' => '/about',
+                        'urlMode' => 'path',
+                        'translatedUrl' => 'https://example.test/fr/about',
+                        'fromCache' => false,
+                        'html' => <<<HTML
+                            <html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Bonjour</title><link rel="stylesheet" href="/build/{$asset}.css"><script type="module" src="/build/{$asset}.js"></script></head><body><main><h1>Bonjour</h1><p>Translated asset {$asset}</p></main></body></html>
+                            HTML,
+                    ]);
+                },
+            ]);
+
+            $this->get('/about')->assertOk();
+
+            $firstTranslatedResponse = $this->get('/fr/about');
+            $firstTranslatedResponse->assertOk();
+            $firstTranslatedResponse->assertHeader('Cache-Control', 'no-store, private');
+            $firstTranslatedResponse->assertSee('Translated asset app-a', false);
+
+            $sourceAsset = 'app-b';
+            $this->get('/about')->assertOk();
+
+            $secondTranslatedResponse = $this->get('/fr/about');
+            $secondTranslatedResponse->assertOk();
+            $secondTranslatedResponse->assertHeader('X-NewTXT-Cache', 'remote-miss');
+            $secondTranslatedResponse->assertHeader('Cache-Control', 'no-store, private');
+            $secondTranslatedResponse->assertSee('Translated asset app-b', false);
+            $secondTranslatedResponse->assertDontSee('Translated asset app-a', false);
+
+            $sourceAsset = 'app-c';
+            $this->get('/about')->assertOk();
+
+            $fallbackResponse = $this->get('/fr/about');
+            $fallbackResponse->assertOk();
+            $fallbackResponse->assertHeaderMissing('X-NewTXT-Cache');
+            $fallbackResponse->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+            $fallbackResponse->assertSee('/build/app-c.css', false);
+            $fallbackResponse->assertDontSee('Translated asset app-b', false);
+
+            $this->assertSame(3, $renderRequests);
+            $this->assertSame([false, true, true], $forceRefreshValues);
+        } finally {
+            (new Filesystem())->deleteDirectory($storagePath);
+        }
+    }
+
     public function test_unsupported_query_parameters_skip_translated_ssr_without_remote_render(): void
     {
         $storagePath = sys_get_temp_dir() . '/newtxt-laravel-query-skip-' . bin2hex(random_bytes(6));

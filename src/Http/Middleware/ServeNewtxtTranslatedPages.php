@@ -65,6 +65,7 @@ class ServeNewtxtTranslatedPages
 
         $response = response($rendered['html'], 200)
             ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Cache-Control', 'no-store')
             ->header('X-NewTXT-Cache', $this->cacheHeader($rendered))
             ->header('X-NewTXT-Translation-Status', 'ready');
 

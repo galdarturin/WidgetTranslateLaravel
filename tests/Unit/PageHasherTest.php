@@ -26,4 +26,36 @@ class PageHasherTest extends TestCase
             $hasher->pageHash('site-a', 'de', 'path', '/about', '<html>Hello</html>', 'v1')
         );
     }
+
+    public function test_asset_hash_is_stable_across_markup_order_and_content_changes(): void
+    {
+        $hasher = new PageHasher();
+
+        $first = <<<'HTML'
+            <html><head>
+                <link rel="stylesheet" href="/build/app-a.css">
+                <link rel="modulepreload" href="/build/vendor-a.js">
+                <script type="module" src="/build/app-a.js"></script>
+            </head><body>Hello</body></html>
+            HTML;
+        $second = <<<'HTML'
+            <html><head>
+                <script src="/build/app-a.js" type="module"></script>
+                <link href="/build/vendor-a.js" rel="modulepreload">
+                <link href="/build/app-a.css" rel="stylesheet">
+            </head><body>Translated copy</body></html>
+            HTML;
+
+        $this->assertSame($hasher->assetHash($first), $hasher->assetHash($second));
+    }
+
+    public function test_asset_hash_changes_when_a_frontend_asset_changes(): void
+    {
+        $hasher = new PageHasher();
+
+        $this->assertNotSame(
+            $hasher->assetHash('<html><head><link rel="stylesheet" href="/build/app-a.css"></head></html>'),
+            $hasher->assetHash('<html><head><link rel="stylesheet" href="/build/app-b.css"></head></html>')
+        );
+    }
 }

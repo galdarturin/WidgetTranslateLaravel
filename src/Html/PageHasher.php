@@ -2,6 +2,9 @@
 
 namespace Newtxt\Laravel\Html;
 
+use DOMDocument;
+use DOMElement;
+
 class PageHasher
 {
     /**
@@ -21,6 +24,56 @@ class PageHasher
     public function htmlHash(string $html): string
     {
         return hash('sha256', $this->normalizeHtml($html));
+    }
+
+    /**
+     * Hash executable and stylesheet asset references in an HTML document.
+     *
+     * The hash intentionally ignores content and markup ordering so a frontend
+     * deployment invalidates incompatible translated snapshots without making
+     * ordinary text changes synchronous.
+     */
+    public function assetHash(string $html): ?string
+    {
+        $document = new DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $document->loadHTML(
+            '<?xml encoding="UTF-8">' . $html,
+            LIBXML_NONET | LIBXML_HTML_NODEFDTD,
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if (!$loaded) {
+            return null;
+        }
+
+        $assets = [];
+        foreach ($document->getElementsByTagName('script') as $script) {
+            if (!$script instanceof DOMElement) {
+                continue;
+            }
+
+            $this->appendAssetReference($assets, 'script', $script->getAttribute('src'));
+        }
+
+        foreach ($document->getElementsByTagName('link') as $link) {
+            if (!$link instanceof DOMElement) {
+                continue;
+            }
+
+            $relations = preg_split('/\s+/u', strtolower(trim($link->getAttribute('rel')))) ?: [];
+            if (!array_intersect($relations, ['modulepreload', 'stylesheet'])) {
+                continue;
+            }
+
+            $this->appendAssetReference($assets, 'link', $link->getAttribute('href'));
+        }
+
+        $assets = array_values(array_unique($assets));
+        sort($assets, SORT_STRING);
+
+        return $assets === [] ? null : hash('sha256', implode("\n", $assets));
     }
 
     /**
@@ -55,5 +108,20 @@ class PageHasher
         $html = preg_replace('/\s+/u', ' ', trim($html)) ?? trim($html);
 
         return $html;
+    }
+
+    /**
+     * Add one normalized asset reference to the hash input.
+     *
+     * @param list<string> $assets
+     */
+    private function appendAssetReference(array &$assets, string $kind, string $reference): void
+    {
+        $reference = trim(html_entity_decode($reference, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($reference === '') {
+            return;
+        }
+
+        $assets[] = $kind . ':' . $reference;
     }
 }
