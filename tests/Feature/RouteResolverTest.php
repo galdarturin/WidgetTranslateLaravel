@@ -47,6 +47,24 @@ class RouteResolverTest extends TestCase
         $this->assertSame('/about?utm_source=test', $response->headers->get('Location'));
     }
 
+    public function test_source_language_path_preserves_a_business_canonical_redirect(): void
+    {
+        config()->set('newtxt.source_language', 'en');
+        $request = Request::create('/en/blog/old-slug?utm_source=test', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static function (Request $sourceRequest): Response {
+                self::assertSame('/blog/old-slug', $sourceRequest->getPathInfo());
+
+                return new \Illuminate\Http\RedirectResponse('/blog/current-slug?utm_source=test', 301);
+            },
+        );
+
+        $this->assertSame(301, $response->getStatusCode());
+        $this->assertSame('/blog/current-slug?utm_source=test', $response->headers->get('Location'));
+    }
+
     public function test_reserved_application_paths_are_not_shadowed_by_a_language_prefix(): void
     {
         config()->set('newtxt.route_reserved_prefixes', ['dashboard']);

@@ -39,7 +39,12 @@ class ResolveNewtxtLanguageRoute
         $targetPath = '/' . implode('/', $targetSegments);
 
         if ($languageCode === $this->newtxt->sourceLanguage()) {
-            return new RedirectResponse($this->pathWithQuery($targetPath, $request), 301);
+            $sourceRequest = $this->duplicateWithPath($request, $targetPath);
+            $response = $next($sourceRequest);
+
+            return $response instanceof RedirectResponse
+                ? $response
+                : new RedirectResponse($this->pathWithQuery($targetPath, $request), 301);
         }
 
         $targetPrefix = strtolower((string) ($targetSegments[0] ?? ''));
@@ -47,11 +52,7 @@ class ResolveNewtxtLanguageRoute
             return $next($request);
         }
 
-        $server = $request->server->all();
-        $server['REQUEST_URI'] = $this->pathWithQuery($targetPath, $request);
-        $server['PATH_INFO'] = $targetPath;
-
-        $localizedRequest = $request->duplicate(server: $server);
+        $localizedRequest = $this->duplicateWithPath($request, $targetPath);
         $localizedRequest->attributes->set('newtxt_language_code', $languageCode);
         $localizedRequest->attributes->set('newtxt_url_mode', 'path');
 
@@ -104,6 +105,15 @@ class ResolveNewtxtLanguageRoute
         $query = $request->getQueryString();
 
         return $path . (is_string($query) && $query !== '' ? '?' . $query : '');
+    }
+
+    private function duplicateWithPath(Request $request, string $path): Request
+    {
+        $server = $request->server->all();
+        $server['REQUEST_URI'] = $this->pathWithQuery($path, $request);
+        $server['PATH_INFO'] = $path;
+
+        return $request->duplicate(server: $server);
     }
 
     private function publicDomain(): string
