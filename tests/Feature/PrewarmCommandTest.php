@@ -97,10 +97,11 @@ class PrewarmCommandTest extends TestCase
         $this->artisan('newtxt:prewarm', [
             '--language' => ['fr'],
             '--path' => ['/about'],
-        ])
+            ])
             ->expectsOutput('Skipped fr /about')
             ->expectsOutput('Prewarm completed. Rendered entries: 0. Hashed translations stored: 0.')
-            ->assertExitCode(0);
+            ->expectsOutput('Prewarm incomplete. Skipped entries: 1. Failed entries: 0.')
+            ->assertExitCode(1);
     }
 
     public function test_prewarm_reads_every_url_from_namespaced_sitemap_xml(): void

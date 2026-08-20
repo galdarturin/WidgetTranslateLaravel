@@ -39,6 +39,8 @@ class PrewarmCommand extends Command
         }
 
         $rendered = 0;
+        $skipped = 0;
+        $failed = 0;
         $storedTranslations = 0;
         $syncTranslations = (bool) config('newtxt.sync_hashed_translations_on_prewarm', true);
         foreach ($languages as $language) {
@@ -62,15 +64,23 @@ class PrewarmCommand extends Command
                             }
                         }
                     } else {
+                        $skipped++;
                         $this->warn("Skipped {$language} {$path}");
                     }
                 } catch (Throwable $error) {
+                    $failed++;
                     $this->warn("Failed {$language} {$path}: {$error->getMessage()}");
                 }
             }
         }
 
         $this->info("Prewarm completed. Rendered entries: {$rendered}. Hashed translations stored: {$storedTranslations}.");
+
+        if ($skipped > 0 || $failed > 0) {
+            $this->error("Prewarm incomplete. Skipped entries: {$skipped}. Failed entries: {$failed}.");
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }
