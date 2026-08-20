@@ -19,6 +19,7 @@ use Newtxt\Laravel\Html\SeoMetadataInjector;
 use Newtxt\Laravel\Http\Controllers\NewtxtCallbackController;
 use Newtxt\Laravel\Http\Controllers\NewtxtSitemapController;
 use Newtxt\Laravel\Http\Middleware\ServeNewtxtTranslatedPages;
+use Newtxt\Laravel\Http\Middleware\ResolveNewtxtLanguageRoute;
 use Newtxt\Laravel\Security\CallbackSignatureVerifier;
 use Newtxt\Laravel\Storage\HashedTranslationStore;
 use Newtxt\Laravel\Storage\RenderedPageSnapshotStore;
@@ -105,11 +106,14 @@ class NewtxtServiceProvider extends ServiceProvider
         ], 'newtxt-config');
 
         $router->aliasMiddleware('newtxt.render', ServeNewtxtTranslatedPages::class);
+        $router->aliasMiddleware('newtxt.resolve', ResolveNewtxtLanguageRoute::class);
         $this->registerCallbackRoute($router);
         $this->registerSitemapRoute($router);
 
-        Blade::directive('newtxtWidget', function () {
-            return "<?php echo app('" . NewtxtManager::class . "')->widgetSnippet(); ?>";
+        Blade::directive('newtxtWidget', function (string $expression) {
+            $attributes = trim($expression) !== '' ? $expression : '[]';
+
+            return "<?php echo app('" . NewtxtManager::class . "')->widgetSnippet({$attributes}); ?>";
         });
 
         if ($this->app->runningInConsole()) {

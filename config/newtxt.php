@@ -71,6 +71,17 @@ return [
         'widget_language_prefix',
         'widget_language_subdomain',
     ],
+    'route_public_domain' => null,
+    'route_reserved_prefixes' => [
+        '_debugbar',
+        'admin',
+        'app',
+        'apps',
+        'api',
+        'broadcasting',
+        'sanctum',
+        'up',
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -146,6 +157,7 @@ return [
     'sitemap_max_bytes' => 50000000,
     'sitemap_http_cache_ttl' => 300,
     'sitemap_middleware' => [],
+    'sitemap_path_policy' => null,
 
     /*
     |--------------------------------------------------------------------------

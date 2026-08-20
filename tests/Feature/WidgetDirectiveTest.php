@@ -33,4 +33,28 @@ class WidgetDirectiveTest extends TestCase
 
         $this->assertSame('', Blade::render('@newtxtWidget()'));
     }
+
+    public function test_blade_directive_accepts_an_isolated_surface_identity(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', 'main-site-key');
+        config()->set('newtxt.widget_loader_url', 'https://cdn.example.test/widget/v1/loader.js');
+
+        $html = Blade::render("@newtxtWidget(['data-site-key' => 'mini-app-site-key', 'data-navigation-mode' => 'replace'])");
+
+        $this->assertStringContainsString('data-site-key="mini-app-site-key"', $html);
+        $this->assertStringContainsString('data-navigation-mode="replace"', $html);
+        $this->assertStringNotContainsString('main-site-key', $html);
+    }
+
+    public function test_widget_does_not_render_placeholder_surface_identity(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', null);
+        config()->set('newtxt.widget_loader_url', 'https://cdn.example.test/widget/v1/loader.js');
+
+        $html = Blade::render("@newtxtWidget(['data-site-key' => 'replace-with-mini-app-site-key'])");
+
+        $this->assertSame('', $html);
+    }
 }

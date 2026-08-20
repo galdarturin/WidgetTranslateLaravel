@@ -115,6 +115,19 @@ Route::middleware(['web', 'newtxt.render'])->group(function () {
 
 Do not attach it to admin, auth, account, checkout, billing, API, or webhook routes.
 
+Applications that use language prefixes or language subdomains can register the
+package route resolver before their route and SEO middleware:
+
+```php
+$middleware->prepend([
+    \Newtxt\Laravel\Http\Middleware\ResolveNewtxtLanguageRoute::class,
+]);
+```
+
+The resolver rewrites localized URLs to source application routes and exposes
+the trusted `newtxt_language_code` and `newtxt_url_mode` request attributes.
+Set `route_public_domain` when `app.url` does not identify the shared base domain.
+
 If the host application rewrites localized routes before route middleware runs,
 the middleware can read the language from configured request attributes while
 using the current request path as the source path. The default allow-list is:
@@ -233,6 +246,14 @@ storage/app/newtxt/sitemaps/translate-sitemap.xml
 ```
 
 Only absolute HTTP(S) URLs are written, and new URLs must be backed by complete, current-version translated HTML snapshots. The route returns XML with `ETag`, `Last-Modified`, bounded public caching, and `X-Content-Type-Options: nosniff`. Query-string URLs remain excluded unless `sitemap_include_query_strings` is explicitly enabled.
+
+Host applications may provide business-specific public path eligibility without
+parsing translated XML themselves. Implement
+`Newtxt\Laravel\Contracts\TranslatedSitemapPathPolicy`, set
+`sitemap_path_policy` to that class, and add
+`Newtxt\Laravel\Http\Middleware\FilterTranslatedSitemap` to
+`sitemap_middleware`. The package owns cached-artifact serving, localized URL
+normalization, XML filtering, conditional requests, and response validators.
 
 Declare the sitemap from the root sitemap index or `public/robots.txt` so crawlers can discover it. The command below regenerates the XML and appends one missing `Sitemap:` directive without replacing existing robots directives:
 

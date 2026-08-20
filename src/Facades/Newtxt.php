@@ -26,6 +26,8 @@ use Newtxt\Laravel\NewtxtManager;
  * @method static bool contentRefreshDisabledForPath(string $path)
  * @method static bool capturesImagesForTranslation()
  * @method static bool imageReplacementEnabled()
+ * @method static string localizedRedirectPath(string $path, string $languageCode, string $urlMode = 'path')
+ * @method static ?string localizedUrl(string $path, string $languageCode, ?string $siteUrl = null, ?string $urlMode = null)
  */
 class Newtxt extends Facade
 {

@@ -47,7 +47,7 @@ class NewtxtManager
             return '';
         }
 
-        $siteKey = (string) $this->config->get('newtxt.public_key', '');
+        $siteKey = ConfigCredential::value($attributes['data-site-key'] ?? $this->config->get('newtxt.public_key', ''));
         $loaderUrl = (string) $this->config->get('newtxt.widget_loader_url', '');
         if ($siteKey === '' || $loaderUrl === '') {
             return '';
@@ -56,7 +56,9 @@ class NewtxtManager
         $attributes = array_merge([
             'src' => $loaderUrl,
             'data-site-key' => $siteKey,
-            'data-navigation-mode' => $this->navigationMode(),
+            'data-navigation-mode' => array_key_exists('data-navigation-mode', $attributes)
+                ? (string) $attributes['data-navigation-mode']
+                : $this->navigationMode(),
         ], $attributes);
 
         return '<script ' . $this->htmlAttributes($attributes) . '></script>';
@@ -1784,7 +1786,7 @@ class NewtxtManager
     /**
      * Return account source language with a local fallback.
      */
-    private function sourceLanguage(): string
+    public function sourceLanguage(): string
     {
         return $this->normalizeLanguageCode((string) $this->firstAccountValue([
             'sourceLanguageCode',
@@ -2096,6 +2098,42 @@ class NewtxtManager
         $path = $this->normalizePath($path);
 
         return '/' . trim($languageCode, '/') . ($path === '/' ? '' : $path);
+    }
+
+    /**
+     * Build a normalized path for an application redirect in the selected URL mode.
+     */
+    public function localizedRedirectPath(string $path, string $languageCode, string $urlMode = 'path'): string
+    {
+        $path = $this->normalizePath($path);
+        $languageCode = $this->normalizeLanguageCode($languageCode);
+
+        if (preg_match('/^[a-z]{2}(?:-[a-z0-9]{2,8})?$/', $languageCode) !== 1) {
+            return $path;
+        }
+
+        return $this->normalizeUrlMode($urlMode) === 'subdomain'
+            ? $path
+            : $this->localizedPath($path, $languageCode);
+    }
+
+    /**
+     * Build an absolute localized URL without duplicating URL-mode logic in host applications.
+     */
+    public function localizedUrl(
+        string $path,
+        string $languageCode,
+        ?string $siteUrl = null,
+        ?string $urlMode = null,
+    ): ?string {
+        $languageCode = $this->normalizeLanguageCode($languageCode);
+        if (preg_match('/^[a-z]{2}(?:-[a-z0-9]{2,8})?$/', $languageCode) !== 1) {
+            return null;
+        }
+
+        return $this->localizedPageUrl($path, $languageCode, $urlMode ?? $this->urlMode(), [
+            'siteUrl' => $siteUrl ?? $this->config->get('app.url'),
+        ]);
     }
 
     private function languageSubdomainSiteUrl(string $siteUrl, string $languageCode): string
