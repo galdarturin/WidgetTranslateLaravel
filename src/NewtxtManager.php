@@ -9,6 +9,7 @@ use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Newtxt\Laravel\Html\FormControlProtectionScript;
 use Newtxt\Laravel\Html\PageHasher;
 use Newtxt\Laravel\Html\SeoMetadataExtractor;
 use Newtxt\Laravel\Html\SeoMetadataInjector;
@@ -61,7 +62,11 @@ class NewtxtManager
                 : $this->navigationMode(),
         ], $attributes);
 
-        return '<script ' . $this->htmlAttributes($attributes) . '></script>';
+        $widget = '<script ' . $this->htmlAttributes($attributes) . '></script>';
+
+        return (bool) $this->config->get('newtxt.protect_form_controls', true)
+            ? FormControlProtectionScript::html() . $widget
+            : $widget;
     }
 
     /**

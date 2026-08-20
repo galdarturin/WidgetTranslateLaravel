@@ -149,6 +149,7 @@ Render the switcher from the Laravel layout:
 ```
 
 Do not paste the standalone JavaScript snippet when this package is installed. The package renders the shared widget runtime under Laravel control.
+It also protects form controls and editable elements from automatic translation by default. Set `newtxt.protect_form_controls` to `false` only when the host application intentionally owns that behavior.
 
 ## Prewarm
 

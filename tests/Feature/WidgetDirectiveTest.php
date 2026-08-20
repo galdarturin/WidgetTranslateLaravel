@@ -21,6 +21,12 @@ class WidgetDirectiveTest extends TestCase
         $this->assertStringContainsString('src="https://cdn.example.test/widget/v1/loader.js"', $html);
         $this->assertStringContainsString('data-site-key="public-widget-key"', $html);
         $this->assertStringContainsString('data-navigation-mode="replace"', $html);
+        $this->assertStringContainsString('window.__newtxtFormControlProtection', $html);
+        $this->assertStringContainsString("element.setAttribute('translate', 'no')", $html);
+        $this->assertLessThan(
+            strpos($html, 'https://cdn.example.test/widget/v1/loader.js'),
+            strpos($html, 'window.__newtxtFormControlProtection'),
+        );
         $this->assertStringNotContainsString('server-private-key', $html);
         $this->assertStringNotContainsString('server-api-key', $html);
     }
@@ -56,5 +62,18 @@ class WidgetDirectiveTest extends TestCase
         $html = Blade::render("@newtxtWidget(['data-site-key' => 'replace-with-mini-app-site-key'])");
 
         $this->assertSame('', $html);
+    }
+
+    public function test_form_control_protection_can_be_disabled(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', 'public-widget-key');
+        config()->set('newtxt.widget_loader_url', 'https://cdn.example.test/widget/v1/loader.js');
+        config()->set('newtxt.protect_form_controls', false);
+
+        $html = Blade::render('@newtxtWidget()');
+
+        $this->assertStringNotContainsString('window.__newtxtFormControlProtection', $html);
+        $this->assertStringContainsString('https://cdn.example.test/widget/v1/loader.js', $html);
     }
 }

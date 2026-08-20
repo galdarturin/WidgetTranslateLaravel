@@ -64,12 +64,11 @@ return [
     |
     */
     'widget_container_id' => 'language-widget-slot',
+    'protect_form_controls' => true,
     'navigation_mode' => 'redirect',
     'url_mode' => 'path',
     'request_language_attributes' => [
         'newtxt_language_code',
-        'widget_language_prefix',
-        'widget_language_subdomain',
     ],
     'route_public_domain' => null,
     'route_reserved_prefixes' => [

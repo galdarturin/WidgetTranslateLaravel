@@ -1063,7 +1063,8 @@ class RewritesLanguagePrefixForNewtxtTest
         $server['PATH_INFO'] = $sourcePath;
 
         $localizedRequest = $request->duplicate(server: $server);
-        $localizedRequest->attributes->set('widget_language_prefix', $languageCode);
+        $localizedRequest->attributes->set('newtxt_language_code', $languageCode);
+        $localizedRequest->attributes->set('newtxt_url_mode', 'path');
 
         return $next($localizedRequest);
     }
