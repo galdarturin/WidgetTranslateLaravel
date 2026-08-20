@@ -31,6 +31,10 @@ class ResolveNewtxtLanguageRoute
         $segments = $this->pathSegments($request);
         $languageCode = strtolower((string) ($segments[0] ?? ''));
 
+        if (in_array($languageCode, $this->reservedTargetPrefixes(), true)) {
+            return $next($request);
+        }
+
         if (!$this->isLanguageCode($languageCode)) {
             return $next($request);
         }

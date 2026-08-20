@@ -79,6 +79,20 @@ class RouteResolverTest extends TestCase
         $this->assertFalse($request->attributes->has('newtxt_language_code'));
     }
 
+    public function test_two_letter_reserved_root_path_bypasses_language_resolution(): void
+    {
+        config()->set('newtxt.route_reserved_prefixes', ['up']);
+        $request = Request::create('/up', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $unchanged): Response => response($unchanged->getPathInfo()),
+        );
+
+        $this->assertSame('/up', $response->getContent());
+        $this->assertFalse($request->attributes->has('newtxt_language_code'));
+    }
+
     public function test_language_subdomain_is_rewritten_to_the_public_application_host(): void
     {
         config()->set('newtxt.route_public_domain', 'example.test');
