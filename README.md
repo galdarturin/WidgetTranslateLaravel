@@ -62,6 +62,12 @@ composer require newtxt/newtxt-translate:^1.15
 | `^1.15` | 10, 11, 12, 13 | 8.2 or newer, subject to the selected Laravel version |
 | `^1.14` | 10, 11, 12 | 8.2 or newer |
 
+CI validates fresh installs on Laravel 12 and 13. Laravel 10 and 11 remain in
+the package constraints for existing applications, but Composer currently
+blocks fresh resolution of their available framework releases because of
+upstream security advisories. Upgrade maintained applications to Laravel 12 or
+13 instead of disabling Composer security blocking.
+
 ## Composer Distribution
 
 `composer require newtxt/newtxt-translate` works for customer projects only after the package is available through Composer package discovery.
