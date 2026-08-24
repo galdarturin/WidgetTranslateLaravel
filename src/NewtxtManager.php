@@ -145,6 +145,7 @@ class NewtxtManager
             }
 
             $options['forceRefreshCache'] = true;
+            $options['refreshSourceSnapshot'] = true;
         }
         if ($cached !== null) {
             $store->forget($cacheKey);
@@ -154,6 +155,7 @@ class NewtxtManager
         if (is_array($rendered) && !$this->renderedAssetsMatchRecordedSource($rendered, $path, $options)) {
             $rendered = null;
             $options['forceRefreshCache'] = true;
+            $options['refreshSourceSnapshot'] = true;
         }
 
         $rendered ??= $this->renderPage($languageCode, $path, $options);
@@ -217,8 +219,10 @@ class NewtxtManager
             }
         }
 
+        $refreshSourceSnapshot = $this->claimSourceSnapshotRefresh($path, $options, $ttl);
+
         $ran = false;
-        app()->terminating(function () use (&$ran, $languageCode, $path, $options, $urlMode): void {
+        app()->terminating(function () use (&$ran, $languageCode, $path, $options, $urlMode, $refreshSourceSnapshot): void {
             if ($ran) {
                 return;
             }
@@ -228,8 +232,32 @@ class NewtxtManager
                 'urlMode' => $urlMode,
                 'forceRefreshCache' => true,
                 'autoTranslateIfMissing' => true,
+                'refreshSourceSnapshot' => $refreshSourceSnapshot,
             ]));
         });
+    }
+
+    /**
+     * Refresh one shared source snapshot per page inside the refresh window.
+     */
+    private function claimSourceSnapshotRefresh(string $path, array $options, int $ttl): bool
+    {
+        if ($ttl <= 0) {
+            return true;
+        }
+
+        $key = implode(':', [
+            trim((string) $this->config->get('newtxt.cache_prefix', 'newtxt:rendered-pages'), ':'),
+            'source-refresh',
+            sha1(implode('|', [
+                $this->siteId() ?: $this->publicKey(),
+                $path,
+                (string) ($options['query'] ?? ''),
+                $this->pageHashVersion(),
+            ])),
+        ]);
+
+        return $this->cacheStore()->add($key, gmdate('c'), $ttl);
     }
 
     /**

@@ -68,6 +68,7 @@ class NewtxtClient
             'autoTranslateIfMissing' => (bool) ($options['autoTranslateIfMissing'] ?? true),
             'forceRefreshCache' => (bool) ($options['forceRefreshCache'] ?? false),
             'allowPartialTranslations' => (bool) ($options['allowPartialTranslations'] ?? false),
+            'refreshSourceSnapshot' => (bool) ($options['refreshSourceSnapshot'] ?? false),
         ];
 
         $query = ltrim(trim((string) ($options['query'] ?? '')), '?');

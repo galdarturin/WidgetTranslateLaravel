@@ -685,6 +685,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $sourceAsset = 'app-a';
         $renderRequests = 0;
         $forceRefreshValues = [];
+        $sourceRefreshValues = [];
         $settings = [
             'siteId' => '00000000-0000-0000-0000-000000000013',
             'publicKey' => 'public-site-key',
@@ -715,9 +716,10 @@ class SeoMiddlewareIntegrationTest extends TestCase
         try {
             Http::fake([
                 'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$forceRefreshValues, &$renderRequests) {
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$forceRefreshValues, &$sourceRefreshValues, &$renderRequests) {
                     $renderRequests++;
                     $forceRefreshValues[] = (bool) ($request->data()['forceRefreshCache'] ?? false);
+                    $sourceRefreshValues[] = (bool) ($request->data()['refreshSourceSnapshot'] ?? false);
                     $asset = $renderRequests === 1 ? 'app-a' : 'app-b';
 
                     return Http::response([
@@ -763,6 +765,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $this->assertSame(3, $renderRequests);
             $this->assertSame([false, true, true], $forceRefreshValues);
+            $this->assertSame([false, true, true], $sourceRefreshValues);
         } finally {
             (new Filesystem())->deleteDirectory($storagePath);
         }

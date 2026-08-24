@@ -156,12 +156,18 @@ It also protects form controls and editable elements from automatic translation 
 ```bash
 php artisan newtxt:prewarm --language=fr --path=/
 php artisan newtxt:prewarm --language=fr --sitemap=https://example.com/sitemap.xml
+php artisan newtxt:prewarm --force --refresh-source --sitemap=https://example.com/sitemap.xml
 ```
 
 Prewarm is optional local cache hydration. It is not a crawler and it is not a
 translation engine. Use it when the application already has known public paths,
 an existing public sitemap, or a deploy workflow that benefits from warmed local
 HTML cache entries.
+
+`--force` bypasses rendered HTML caches without repeatedly ingesting the origin
+page. Add `--refresh-source` during a controlled deployment when the source HTML
+must be fetched again; the command refreshes each source path once before
+rendering all selected target languages.
 
 When `sync_hashed_translations_on_prewarm` is enabled in the published package config, prewarm also syncs translated nodes into the local hashed translation store. If no `--language` option is passed, the command uses target languages from the NewTXT account.
 
@@ -309,7 +315,8 @@ Supported actions are controlled by `callback_allowed_actions` in the published 
     "languageCode": "fr",
     "path": "/about",
     "options": {
-      "forceRefreshCache": true
+      "forceRefreshCache": true,
+      "refreshSourceSnapshot": true
     }
   }
 }

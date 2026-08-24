@@ -18,6 +18,7 @@ class PrewarmCommandTest extends TestCase
         config()->set('newtxt.sync_hashed_translations_on_prewarm', false);
 
         $renderedLanguages = [];
+        $sourceRefreshByLanguage = [];
 
         Http::fake([
             'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
@@ -34,10 +35,11 @@ class PrewarmCommandTest extends TestCase
                     ['languageCode' => 'de', 'displayName' => 'German', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderedLanguages) {
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderedLanguages, &$sourceRefreshByLanguage) {
                 $payload = $request->data();
                 $languageCode = (string) ($payload['languageCode'] ?? '');
                 $renderedLanguages[] = $languageCode;
+                $sourceRefreshByLanguage[$languageCode] = (bool) ($payload['refreshSourceSnapshot'] ?? false);
 
                 return Http::response([
                     'siteId' => '00000000-0000-0000-0000-000000000061',
@@ -52,6 +54,7 @@ class PrewarmCommandTest extends TestCase
 
         $this->artisan('newtxt:prewarm', [
             '--path' => ['/about'],
+            '--refresh-source' => true,
         ])
             ->expectsOutput('Prewarmed ka /about')
             ->expectsOutput('Prewarmed hy /about')
@@ -61,6 +64,11 @@ class PrewarmCommandTest extends TestCase
 
         sort($renderedLanguages);
         $this->assertSame(['de', 'hy', 'ka'], $renderedLanguages);
+        $this->assertSame([
+            'ka' => true,
+            'hy' => false,
+            'de' => false,
+        ], $sourceRefreshByLanguage);
     }
 
     public function test_prewarm_counts_only_ready_translated_pages(): void

@@ -162,7 +162,7 @@ class NewtxtCallbackController extends Controller
         $options = [];
         $rawOptions = is_array($data['options'] ?? null) ? $data['options'] : [];
 
-        foreach (['forceRefreshCache', 'autoTranslateIfMissing', 'allowPartialTranslations', 'allowPartialHtml'] as $key) {
+        foreach (['forceRefreshCache', 'refreshSourceSnapshot', 'autoTranslateIfMissing', 'allowPartialTranslations', 'allowPartialHtml'] as $key) {
             if (array_key_exists($key, $rawOptions)) {
                 $options[$key] = filter_var($rawOptions[$key], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? false;
             }

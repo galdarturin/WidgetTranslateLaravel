@@ -139,6 +139,34 @@ class ClientSignatureTest extends TestCase
         });
     }
 
+    public function test_client_sends_source_snapshot_refresh_separately_from_cache_refresh(): void
+    {
+        config()->set('newtxt.public_key', 'public-key');
+        config()->set('newtxt.private_key', 'private-key');
+        config()->set('newtxt.api_key', 'api-key');
+
+        Http::fake([
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+                'html' => '<html><body>Bonjour</body></html>',
+            ]),
+        ]);
+
+        app(NewtxtClient::class)->renderPage('fr', '/about', [
+            'urlMode' => 'path',
+            'forceRefreshCache' => true,
+            'refreshSourceSnapshot' => false,
+        ]);
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return $request->method() === 'POST'
+                && is_array($payload)
+                && ($payload['forceRefreshCache'] ?? null) === true
+                && ($payload['refreshSourceSnapshot'] ?? null) === false;
+        });
+    }
+
     public function test_client_includes_source_seo_metadata_in_signed_render_body(): void
     {
         config()->set('newtxt.public_key', 'public-key');

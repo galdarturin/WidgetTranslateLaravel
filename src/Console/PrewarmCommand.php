@@ -16,7 +16,8 @@ class PrewarmCommand extends Command
         {--language=* : Target language code. Defaults to configured target languages.}
         {--path=* : Source page path to prewarm.}
         {--sitemap= : Public sitemap URL to read for source paths.}
-        {--force : Bypass local rendered HTML cache and request a fresh render.}';
+        {--force : Bypass local rendered HTML cache and request a fresh render.}
+        {--refresh-source : Refresh each source HTML snapshot once before translating its target languages.}';
 
     protected $description = 'Prewarm local translated HTML cache for one or more public pages.';
 
@@ -43,11 +44,12 @@ class PrewarmCommand extends Command
         $failed = 0;
         $storedTranslations = 0;
         $syncTranslations = (bool) config('newtxt.sync_hashed_translations_on_prewarm', true);
-        foreach ($languages as $language) {
-            foreach ($paths as $path) {
+        foreach ($paths as $path) {
+            foreach ($languages as $languageIndex => $language) {
                 try {
                     $result = $newtxt->rememberRenderedPage($language, $path, [
                         'forceRefreshCache' => (bool) $this->option('force'),
+                        'refreshSourceSnapshot' => (bool) $this->option('refresh-source') && $languageIndex === 0,
                         'requestTimeout' => $this->renderTimeout(),
                         'syncHashedTranslationsOnRender' => false,
                     ]);
