@@ -49,10 +49,10 @@ composer require newtxt/newtxt-translate
 php artisan vendor:publish --tag=newtxt-config
 ```
 
-To target the v1.11 release line explicitly:
+To target the v1.14 release line explicitly:
 
 ```bash
-composer require newtxt/newtxt-translate:^1.11
+composer require newtxt/newtxt-translate:^1.14
 ```
 
 ## Composer Distribution
