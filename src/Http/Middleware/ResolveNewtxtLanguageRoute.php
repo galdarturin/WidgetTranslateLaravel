@@ -19,12 +19,20 @@ class ResolveNewtxtLanguageRoute
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (!$this->newtxt->enabled()) {
+            return $next($request);
+        }
+
         if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
             return $next($request);
         }
 
         $request = $this->resolveLanguageSubdomain($request);
         if ($request->attributes->has('newtxt_language_code')) {
+            return $next($request);
+        }
+
+        if (!$this->isPublicPathHost($request)) {
             return $next($request);
         }
 
@@ -39,10 +47,16 @@ class ResolveNewtxtLanguageRoute
             return $next($request);
         }
 
+        $sourceLanguage = $this->newtxt->sourceLanguage();
+        if ($languageCode !== $sourceLanguage
+            && !in_array($languageCode, $this->newtxt->targetLanguages(), true)) {
+            return $next($request);
+        }
+
         $targetSegments = array_slice($segments, 1);
         $targetPath = '/' . implode('/', $targetSegments);
 
-        if ($languageCode === $this->newtxt->sourceLanguage()) {
+        if ($languageCode === $sourceLanguage) {
             $sourceRequest = $this->duplicateWithPath($request, $targetPath);
             $response = $next($sourceRequest);
 
@@ -77,7 +91,8 @@ class ResolveNewtxtLanguageRoute
         }
 
         $languageCode = substr($host, 0, -strlen($suffix));
-        if (!$this->isLanguageCode($languageCode)) {
+        if (!$this->isLanguageCode($languageCode)
+            || !in_array(strtolower($languageCode), $this->newtxt->targetLanguages(), true)) {
             return $request;
         }
 
@@ -130,6 +145,13 @@ class ResolveNewtxtLanguageRoute
         $host = parse_url((string) config('app.url', ''), PHP_URL_HOST);
 
         return is_string($host) ? strtolower(trim($host, '.')) : '';
+    }
+
+    private function isPublicPathHost(Request $request): bool
+    {
+        $publicDomain = $this->publicDomain();
+
+        return $publicDomain === '' || strtolower($request->getHost()) === $publicDomain;
     }
 
     private function hostWithOriginalPort(string $host, Request $request): string

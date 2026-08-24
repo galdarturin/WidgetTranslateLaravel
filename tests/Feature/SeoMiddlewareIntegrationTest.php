@@ -38,6 +38,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response->assertHeaderMissing('X-NewTXT-Cache');
         $response->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
         $response->assertHeader('X-Robots-Tag', 'noindex, follow');
+        $response->assertHeader('Content-Language', 'en');
         $response->assertSee('Source only', false);
         $response->assertSee('<link rel="canonical" href="https://example.test/fr/about">', false);
         $response->assertSee('<meta name="robots" content="noindex,follow">', false);
@@ -336,6 +337,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $sourceResponse = $this->get('/about');
 
         $sourceResponse->assertOk();
+        $sourceResponse->assertHeader('Content-Language', 'en');
         $sourceResponse->assertSee('Source', false);
         $sourceResponse->assertSee('<link rel="canonical" href="https://example.test/about">', false);
         $sourceResponse->assertSee('<link rel="alternate" href="https://example.test/about" hreflang="en">', false);
@@ -350,6 +352,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('X-NewTXT-Translation-Status', 'ready');
+        $response->assertHeader('Content-Language', 'fr');
         $response->assertSee('Bonjour', false);
         $response->assertDontSee('Source', false);
         $response->assertSee('<link rel="canonical" href="https://example.test/fr/about">', false);

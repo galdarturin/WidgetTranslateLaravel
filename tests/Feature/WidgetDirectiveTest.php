@@ -76,4 +76,26 @@ class WidgetDirectiveTest extends TestCase
         $this->assertStringNotContainsString('window.__newtxtFormControlProtection', $html);
         $this->assertStringContainsString('https://cdn.example.test/widget/v1/loader.js', $html);
     }
+
+    public function test_consent_and_csp_attributes_apply_to_both_widget_scripts(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', 'public-widget-key');
+        config()->set('newtxt.widget_loader_url', 'https://cdn.example.test/widget/v1/loader.js');
+
+        $html = Blade::render(<<<'BLADE'
+            @newtxtWidget([
+                'type' => 'text/plain',
+                'nonce' => 'safe-csp-nonce',
+                'data-consent-script' => true,
+                'data-functional-provider' => 'newtxt',
+            ])
+            BLADE);
+
+        $this->assertSame(2, substr_count($html, 'type="text/plain"'));
+        $this->assertSame(2, substr_count($html, 'nonce="safe-csp-nonce"'));
+        $this->assertSame(2, substr_count($html, 'data-consent-script'));
+        $this->assertSame(2, substr_count($html, 'data-functional-provider="newtxt"'));
+        $this->assertStringNotContainsString('safe-csp-nonce&lt;', $html);
+    }
 }

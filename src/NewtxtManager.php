@@ -65,8 +65,21 @@ class NewtxtManager
         $widget = '<script ' . $this->htmlAttributes($attributes) . '></script>';
 
         return (bool) $this->config->get('newtxt.protect_form_controls', true)
-            ? FormControlProtectionScript::html() . $widget
+            ? FormControlProtectionScript::html($this->widgetExecutionPolicyAttributes($attributes)) . $widget
             : $widget;
+    }
+
+    /**
+     * Apply consent and CSP execution controls consistently to both widget scripts.
+     */
+    private function widgetExecutionPolicyAttributes(array $attributes): array
+    {
+        return array_intersect_key($attributes, array_flip([
+            'type',
+            'nonce',
+            'data-consent-script',
+            'data-functional-provider',
+        ]));
     }
 
     /**

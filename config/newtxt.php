@@ -70,7 +70,7 @@ return [
     'request_language_attributes' => [
         'newtxt_language_code',
     ],
-    'route_public_domain' => null,
+    'route_public_domain' => env('NEWTXT_ROUTE_PUBLIC_DOMAIN', env('NEWTXT_SITE_HOST')),
     'route_reserved_prefixes' => [
         '_debugbar',
         'admin',
@@ -78,7 +78,12 @@ return [
         'apps',
         'api',
         'broadcasting',
+        'newtxt',
+        'robots.txt',
         'sanctum',
+        'site-sitemap.xml',
+        'sitemap.xml',
+        'translate-sitemap.xml',
         'up',
     ],
 
@@ -227,6 +232,9 @@ return [
     | and target languages from the customer's NewTXT account settings.
     |
     */
-    'source_language' => 'en',
-    'target_languages' => [],
+    'source_language' => env('NEWTXT_SOURCE_LANGUAGE', 'en'),
+    'target_languages' => array_values(array_filter(array_map(
+        static fn (string $language): string => strtolower(trim($language)),
+        explode(',', (string) env('NEWTXT_PATH_LANGUAGES', '')),
+    ))),
 ];

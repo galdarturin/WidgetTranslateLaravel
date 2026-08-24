@@ -49,11 +49,18 @@ composer require newtxt/newtxt-translate
 php artisan vendor:publish --tag=newtxt-config
 ```
 
-To target the v1.14 release line explicitly:
+To target the Laravel 13-compatible v1.15 release line explicitly:
 
 ```bash
-composer require newtxt/newtxt-translate:^1.14
+composer require newtxt/newtxt-translate:^1.15
 ```
+
+## Compatibility
+
+| Package line | Laravel | PHP |
+| --- | --- | --- |
+| `^1.15` | 10, 11, 12, 13 | 8.2 or newer, subject to the selected Laravel version |
+| `^1.14` | 10, 11, 12 | 8.2 or newer |
 
 ## Composer Distribution
 
@@ -94,6 +101,9 @@ NEWTXT_PUBLIC_KEY=replace-with-dashboard-public-key
 NEWTXT_API_KEY=replace-with-dashboard-api-key
 NEWTXT_PRIVATE_KEY=replace-with-dashboard-private-key
 NEWTXT_CALLBACK_ENABLED=false
+NEWTXT_ROUTE_PUBLIC_DOMAIN=www.example.com
+NEWTXT_SOURCE_LANGUAGE=en
+NEWTXT_PATH_LANGUAGES=de,fr,es
 ```
 
 `NEWTXT_PUBLIC_KEY` is safe to render into the widget script tag. `NEWTXT_API_KEY`, `NEWTXT_PRIVATE_KEY`, and `NEWTXT_CALLBACK_SECRET` are server-only. The API key is sent only on signed server-side integration requests. The private key signs those requests and is never sent as a header value. Do not render server-only keys into Blade, JavaScript, logs, or cached HTML.
@@ -127,6 +137,8 @@ $middleware->prepend([
 The resolver rewrites localized URLs to source application routes and exposes
 the trusted `newtxt_language_code` and `newtxt_url_mode` request attributes.
 Set `route_public_domain` when `app.url` does not identify the shared base domain.
+The same value restricts the package-owned translated sitemap to the public
+website host so it is not exposed on administration or API domains.
 
 If the host application rewrites localized routes before route middleware runs,
 the middleware can read the language from configured request attributes while
@@ -146,6 +158,20 @@ Render the switcher from the Laravel layout:
 
 ```blade
 @newtxtWidget()
+```
+
+Hosts that activate optional scripts through a consent manager can pass the
+execution policy directly to the directive. The same `type`, CSP `nonce`, and
+consent attributes are applied to the form-control protection script and the
+external loader so neither script runs before activation:
+
+```blade
+@newtxtWidget([
+    'type' => 'text/plain',
+    'nonce' => $cspNonce,
+    'data-consent-script' => true,
+    'data-functional-provider' => 'newtxt',
+])
 ```
 
 Do not paste the standalone JavaScript snippet when this package is installed. The package renders the shared widget runtime under Laravel control.
@@ -177,6 +203,14 @@ treat a partial prewarm as incomplete without adding application-owned wrapper
 scripts.
 
 Rendered HTML is stored in the Laravel cache store and as a project-local HTML snapshot. If the Laravel cache entry is missing later, the middleware rehydrates it from `storage/app/newtxt` before making a remote render request.
+
+## Health Check
+
+Run `php artisan newtxt:health` after installation or deployment. The command
+checks package enablement, credential presence, `newtxt.render` attachment,
+sitemap route registration, local storage writability, account SEO mode, target
+languages, and API reachability without printing credential values. Use
+`--json` for deployment health checks.
 
 Sitemap prewarm accepts only public `http` and `https` URLs and blocks localhost, private IP, and reserved IP targets. The package does not crawl websites or generate translations by itself; it uses sitemap URLs only to collect source paths and then calls the NewTXT API for rendered pages and translated nodes. If the host does not already expose a sitemap, use request-time rendering, NewTXT dashboard discovery, or signed service callbacks instead of building a custom sitemap solely for this integration.
 
@@ -252,7 +286,7 @@ The XML is regenerated after a complete translated page snapshot is stored and w
 storage/app/newtxt/sitemaps/translate-sitemap.xml
 ```
 
-Only absolute HTTP(S) URLs are written, and new URLs must be backed by complete, current-version translated HTML snapshots. The route returns XML with `ETag`, `Last-Modified`, bounded public caching, and `X-Content-Type-Options: nosniff`. Query-string URLs remain excluded unless `sitemap_include_query_strings` is explicitly enabled.
+Only absolute HTTP(S) URLs on the configured site origin or a language subdomain are written, and new URLs must be backed by complete, current-version translated HTML snapshots. Preserved artifacts are revalidated, so foreign hosts, unrelated subdomains, scheme downgrades, and unexpected ports are discarded. The route returns XML with `ETag`, `Last-Modified`, bounded public caching, and `X-Content-Type-Options: nosniff`. Query-string URLs remain excluded unless `sitemap_include_query_strings` is explicitly enabled.
 
 Host applications may provide business-specific public path eligibility without
 parsing translated XML themselves. Implement
@@ -289,7 +323,7 @@ When a source page response already defines text-bearing SEO metadata, the middl
 
 For translated pages, the canonical URL comes from the NewTXT render response when available and falls back to the configured URL mode. For source pages, the canonical URL comes from `app.url` plus the source path. Only absolute `http` and `https` URLs are accepted for SEO URL tags.
 
-An indexable translated response must contain the NewTXT translated-render marker, complete rendered HTML, a title, description, H1, meaningful main content, a safe canonical URL, a self-referencing hreflang, and the requested document language. Explicit partial, pending, failed, or missing-target render signals are rejected. If server credentials are unavailable or the render is incomplete, middleware serves the application response with `X-Robots-Tag: noindex, follow`, `<meta name="robots" content="noindex,follow">`, no language alternates, and `X-NewTXT-Translation-Status: incomplete`. A ready server-rendered response uses `X-NewTXT-Translation-Status: ready`.
+An indexable translated response must contain the NewTXT translated-render marker, complete rendered HTML, a title, description, H1, meaningful main content, a safe canonical URL, a self-referencing hreflang, and the requested document language. Explicit partial, pending, failed, or missing-target render signals are rejected. If server credentials are unavailable or the render is incomplete, middleware serves the application response with `X-Robots-Tag: noindex, follow`, `<meta name="robots" content="noindex,follow">`, no language alternates, `Content-Language` set to the source language, and `X-NewTXT-Translation-Status: incomplete`. A ready server-rendered response uses `X-NewTXT-Translation-Status: ready` and the translated `Content-Language` value.
 
 SSR rendering requires dashboard-issued `NEWTXT_API_KEY` and `NEWTXT_PRIVATE_KEY` values in addition to the public key. Placeholder credentials intentionally disable remote rendering; do not publish translated URLs until real server credentials are configured and canonical pages have been prewarmed or rendered successfully.
 

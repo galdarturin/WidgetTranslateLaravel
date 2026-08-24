@@ -4,9 +4,21 @@ namespace Newtxt\Laravel\Html;
 
 final class FormControlProtectionScript
 {
-    public static function html(): string
+    private const AllowedScriptAttributes = [
+        'type',
+        'nonce',
+        'data-consent-script',
+        'data-functional-provider',
+    ];
+
+    /**
+     * Render the protection script with the same execution policy as the widget loader.
+     */
+    public static function html(array $attributes = []): string
     {
-        return <<<'HTML'
+        $attributes = self::scriptAttributes($attributes);
+
+        $script = <<<'HTML'
 <script>
     (function () {
         if (window.__newtxtFormControlProtection) {
@@ -117,5 +129,36 @@ final class FormControlProtectionScript
     })();
 </script>
 HTML;
+
+        return preg_replace('/\A<script>/', '<script' . $attributes . '>', $script, 1) ?? $script;
+    }
+
+    /**
+     * Keep CSP and consent attributes while rejecting arbitrary script markup.
+     */
+    private static function scriptAttributes(array $attributes): string
+    {
+        $rendered = [];
+
+        foreach (self::AllowedScriptAttributes as $name) {
+            $value = $attributes[$name] ?? null;
+            if ($value === null || $value === false || $value === '') {
+                continue;
+            }
+
+            if ($value === true) {
+                $rendered[] = $name;
+
+                continue;
+            }
+
+            $rendered[] = $name . '="' . htmlspecialchars(
+                (string) $value,
+                ENT_QUOTES | ENT_SUBSTITUTE,
+                'UTF-8',
+            ) . '"';
+        }
+
+        return $rendered === [] ? '' : ' ' . implode(' ', $rendered);
     }
 }

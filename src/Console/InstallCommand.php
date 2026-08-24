@@ -34,6 +34,7 @@ class InstallCommand extends Command
         $this->line('');
         $this->line('4. Render the switcher from the layout:');
         $this->line('   @newtxtWidget()');
+        $this->line('   Pass type, nonce, and data-consent-script attributes when the host uses consent-gated scripts.');
         $this->line('');
         $this->line('5. Optional local cache tools. NewTXT still owns crawling and translation work:');
         $this->line('   php artisan newtxt:prewarm --language=fr --path=/');
@@ -45,6 +46,9 @@ class InstallCommand extends Command
         $this->line('');
         $this->line('7. Register the signed service callback URL in NewTXT:');
         $this->line('   https://your-domain.example/newtxt/callback');
+        $this->line('');
+        $this->line('8. Verify SSR readiness without displaying credentials:');
+        $this->line('   php artisan newtxt:health');
 
         return self::SUCCESS;
     }

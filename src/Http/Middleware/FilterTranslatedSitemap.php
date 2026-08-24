@@ -164,6 +164,10 @@ class FilterTranslatedSitemap
 
     private function sourcePathFromLocalizedUrl(string $url): ?string
     {
+        if (!$this->sitemapStore->acceptsLocation($url)) {
+            return null;
+        }
+
         $path = parse_url($url, PHP_URL_PATH);
         if (!is_string($path) || str_contains($path, "\0")) {
             return null;

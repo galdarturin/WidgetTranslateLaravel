@@ -90,14 +90,7 @@ class TranslatedSitemapStore
             }
 
             $location = trim((string) ($entry['loc'] ?? ''));
-            $parts = parse_url($location);
-            if (
-                $location === ''
-                || strlen($location) > 2048
-                || !is_array($parts)
-                || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
-                || trim((string) ($parts['host'] ?? '')) === ''
-            ) {
+            if (!$this->acceptsLocation($location)) {
                 continue;
             }
 
@@ -113,6 +106,95 @@ class TranslatedSitemapStore
         ksort($normalized, SORT_STRING);
 
         return array_values($normalized);
+    }
+
+    /**
+     * Return whether an absolute sitemap URL belongs to the configured public site.
+     */
+    public function acceptsLocation(string $location): bool
+    {
+        $parts = parse_url($location);
+
+        return $location !== ''
+            && strlen($location) <= 2048
+            && is_array($parts)
+            && in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+            && trim((string) ($parts['host'] ?? '')) !== ''
+            && $this->isAllowedLocation($parts);
+    }
+
+    /**
+     * Restrict persisted entries to the configured site origin or a language subdomain.
+     */
+    private function isAllowedLocation(array $parts): bool
+    {
+        $site = $this->configuredSiteOrigin();
+        if ($site === null) {
+            return true;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+        $port = isset($parts['port']) ? (int) $parts['port'] : null;
+
+        if (($site['scheme'] !== null && $scheme !== $site['scheme']) || $port !== $site['port']) {
+            return false;
+        }
+
+        if ($host === $site['host']) {
+            return true;
+        }
+
+        $suffix = '.' . $site['host'];
+        if (!str_ends_with($host, $suffix)) {
+            return false;
+        }
+
+        $language = substr($host, 0, -strlen($suffix));
+
+        return preg_match('/^[a-z]{2}(?:-[a-z]{2,8})?$/', $language) === 1;
+    }
+
+    /**
+     * Resolve the public origin without exposing deployment configuration.
+     *
+     * @return array{scheme:?string,host:string,port:?int}|null
+     */
+    private function configuredSiteOrigin(): ?array
+    {
+        $sitemapOrigin = $this->urlOrigin((string) $this->config->get('newtxt.sitemap_site_url', ''));
+        if ($sitemapOrigin !== null) {
+            return $sitemapOrigin;
+        }
+
+        $host = strtolower(rtrim(trim((string) $this->config->get('newtxt.route_public_domain', '')), '.'));
+        $applicationOrigin = $this->urlOrigin((string) $this->config->get('app.url', ''));
+        if ($host !== '') {
+            return $applicationOrigin !== null && $applicationOrigin['host'] === $host
+                ? $applicationOrigin
+                : ['scheme' => null, 'host' => $host, 'port' => null];
+        }
+
+        return $applicationOrigin;
+    }
+
+    /**
+     * @return array{scheme:string,host:string,port:?int}|null
+     */
+    private function urlOrigin(string $url): ?array
+    {
+        $parts = parse_url(trim($url));
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+        if ($host === '' || !in_array($scheme, ['http', 'https'], true)) {
+            return null;
+        }
+
+        return [
+            'scheme' => $scheme,
+            'host' => $host,
+            'port' => isset($parts['port']) ? (int) $parts['port'] : null,
+        ];
     }
 
     /**

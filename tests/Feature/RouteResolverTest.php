@@ -12,6 +12,7 @@ class RouteResolverTest extends TestCase
     public function test_language_path_is_rewritten_and_exposed_as_trusted_context(): void
     {
         config()->set('newtxt.source_language', 'en');
+        config()->set('newtxt.target_languages', ['fr']);
         $request = Request::create('/fr/about?utm_source=test', 'GET');
 
         $response = app(ResolveNewtxtLanguageRoute::class)->handle(
@@ -68,6 +69,7 @@ class RouteResolverTest extends TestCase
     public function test_reserved_application_paths_are_not_shadowed_by_a_language_prefix(): void
     {
         config()->set('newtxt.route_reserved_prefixes', ['dashboard']);
+        config()->set('newtxt.target_languages', ['fr']);
         $request = Request::create('/fr/dashboard', 'GET');
 
         $response = app(ResolveNewtxtLanguageRoute::class)->handle(
@@ -96,6 +98,7 @@ class RouteResolverTest extends TestCase
     public function test_language_subdomain_is_rewritten_to_the_public_application_host(): void
     {
         config()->set('newtxt.route_public_domain', 'example.test');
+        config()->set('newtxt.target_languages', ['fr']);
         $request = Request::create('https://fr.example.test/about', 'GET');
 
         $response = app(ResolveNewtxtLanguageRoute::class)->handle(
@@ -114,5 +117,65 @@ class RouteResolverTest extends TestCase
             'language' => 'fr',
             'urlMode' => 'subdomain',
         ], json_decode((string) $response->getContent(), true));
+    }
+
+    public function test_unknown_language_prefix_is_not_rewritten(): void
+    {
+        config()->set('newtxt.target_languages', ['fr']);
+        $request = Request::create('/xx/about', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $unchanged): Response => response($unchanged->getPathInfo()),
+        );
+
+        $this->assertSame('/xx/about', $response->getContent());
+        $this->assertFalse($request->attributes->has('newtxt_language_code'));
+    }
+
+    public function test_language_path_is_not_rewritten_on_non_public_domains(): void
+    {
+        config()->set('newtxt.route_public_domain', 'example.test');
+        config()->set('newtxt.target_languages', ['fr']);
+        $request = Request::create('https://panel.example.test/fr/about', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $unchanged): Response => response($unchanged->getPathInfo()),
+        );
+
+        $this->assertSame('/fr/about', $response->getContent());
+        $this->assertFalse($request->attributes->has('newtxt_language_code'));
+    }
+
+    public function test_application_url_is_the_public_host_fallback(): void
+    {
+        config()->set('newtxt.route_public_domain', null);
+        config()->set('app.url', 'https://example.test');
+        config()->set('newtxt.target_languages', ['fr']);
+        $request = Request::create('https://panel.example.test/fr/about', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $unchanged): Response => response($unchanged->getPathInfo()),
+        );
+
+        $this->assertSame('/fr/about', $response->getContent());
+        $this->assertFalse($request->attributes->has('newtxt_language_code'));
+    }
+
+    public function test_disabled_integration_does_not_rewrite_language_routes(): void
+    {
+        config()->set('newtxt.enabled', false);
+        config()->set('newtxt.target_languages', ['fr']);
+        $request = Request::create('/fr/about', 'GET');
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $unchanged): Response => response($unchanged->getPathInfo()),
+        );
+
+        $this->assertSame('/fr/about', $response->getContent());
+        $this->assertFalse($request->attributes->has('newtxt_language_code'));
     }
 }

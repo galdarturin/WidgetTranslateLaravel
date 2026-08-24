@@ -56,6 +56,31 @@ class TranslatedSitemapMiddlewareTest extends TestCase
         $this->assertStringNotContainsString('/blog/draft-post', $xml);
         $this->assertNotNull($response->getEtag());
     }
+
+    public function test_cached_artifact_filter_rejects_foreign_hosts_before_path_policy(): void
+    {
+        $files = new Filesystem();
+        $path = app(TranslatedSitemapStore::class)->path();
+        $files->ensureDirectoryExists(dirname($path));
+        $files->put($path, <<<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.test/fr/about</loc></url>
+  <url><loc>https://external.example/fr/about</loc></url>
+</urlset>
+XML);
+
+        $request = Request::create('/translate-sitemap.xml', 'GET');
+        $response = app(FilterTranslatedSitemap::class)->handle(
+            $request,
+            static fn (): Response => response('', 503),
+        );
+        $xml = (string) $response->getContent();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('https://example.test/fr/about', $xml);
+        $this->assertStringNotContainsString('external.example', $xml);
+    }
 }
 
 class TestSitemapPathPolicy implements TranslatedSitemapPathPolicy

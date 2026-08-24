@@ -193,6 +193,40 @@ XML);
         }
     }
 
+    public function test_refresh_rejects_foreign_origins_from_a_preserved_artifact(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/newtxt-laravel-origin-sitemap-' . bin2hex(random_bytes(6));
+        $files = new Filesystem();
+        config()->set('app.url', 'https://example.test');
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.site_id', 'site-origin');
+
+        try {
+            $files->ensureDirectoryExists($storagePath . '/sitemaps');
+            $files->put($storagePath . '/sitemaps/translate-sitemap.xml', <<<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.test/fr/about</loc></url>
+  <url><loc>https://fr.example.test/about</loc></url>
+  <url><loc>https://panel.example.test/fr/about</loc></url>
+  <url><loc>https://external.example/fr/about</loc></url>
+  <url><loc>http://example.test/fr/downgraded</loc></url>
+</urlset>
+XML);
+
+            $sitemap = app(NewtxtManager::class)->refreshSitemap();
+
+            $this->assertSame(2, $sitemap['count']);
+            $this->assertStringContainsString('https://example.test/fr/about', $sitemap['xml']);
+            $this->assertStringContainsString('https://fr.example.test/about', $sitemap['xml']);
+            $this->assertStringNotContainsString('panel.example.test', $sitemap['xml']);
+            $this->assertStringNotContainsString('external.example', $sitemap['xml']);
+            $this->assertStringNotContainsString('downgraded', $sitemap['xml']);
+        } finally {
+            $files->deleteDirectory($storagePath);
+        }
+    }
+
     public function test_refresh_command_preserves_robots_and_does_not_duplicate_directive(): void
     {
         $storagePath = sys_get_temp_dir() . '/newtxt-laravel-command-sitemap-' . bin2hex(random_bytes(6));

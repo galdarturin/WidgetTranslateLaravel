@@ -8,6 +8,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Newtxt\Laravel\Console\ClearCacheCommand;
+use Newtxt\Laravel\Console\HealthCommand;
 use Newtxt\Laravel\Console\InstallCommand;
 use Newtxt\Laravel\Console\PrewarmCommand;
 use Newtxt\Laravel\Console\PruneStorageCommand;
@@ -124,6 +125,7 @@ class NewtxtServiceProvider extends ServiceProvider
                 RefreshSitemapCommand::class,
                 SyncTranslationsCommand::class,
                 ClearCacheCommand::class,
+                HealthCommand::class,
             ]);
         }
     }
@@ -169,9 +171,39 @@ class NewtxtServiceProvider extends ServiceProvider
 
         $middleware = array_values(array_filter((array) config('newtxt.sitemap_middleware', [])));
         $route = $router->get($path, NewtxtSitemapController::class)->name('newtxt.sitemap');
+        $domain = $this->publicRouteDomain();
+
+        if ($domain !== null) {
+            $route->domain($domain);
+        }
 
         if ($middleware !== []) {
             $route->middleware($middleware);
         }
+    }
+
+    /**
+     * Restrict package-owned public routes when the host application has multiple domains.
+     */
+    private function publicRouteDomain(): ?string
+    {
+        $domain = strtolower(rtrim(trim((string) config('newtxt.route_public_domain', '')), '.'));
+        if ($domain === '') {
+            foreach (['newtxt.sitemap_site_url', 'app.url'] as $configKey) {
+                $host = parse_url(trim((string) config($configKey, '')), PHP_URL_HOST);
+                if (is_string($host) && trim($host) !== '') {
+                    $domain = strtolower(trim($host, '.'));
+
+                    break;
+                }
+            }
+        }
+
+        if ($domain === ''
+            || filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+            return null;
+        }
+
+        return $domain;
     }
 }

@@ -65,6 +65,7 @@ class ServeNewtxtTranslatedPages
 
         $response = response($rendered['html'], 200)
             ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Language', $languageCode)
             ->header('Cache-Control', 'no-store')
             ->header('X-NewTXT-Cache', $this->cacheHeader($rendered))
             ->header('X-NewTXT-Translation-Status', 'ready');
@@ -192,6 +193,7 @@ class ServeNewtxtTranslatedPages
     ): Response {
         $response->headers->set('X-NewTXT-Translation-Status', 'incomplete');
         $response->headers->set('X-Robots-Tag', 'noindex, follow');
+        $response->headers->set('Content-Language', $this->newtxt->sourceLanguage());
 
         if (!$this->isHtmlResponse($response)) {
             return $response;
@@ -251,6 +253,8 @@ class ServeNewtxtTranslatedPages
         if (!$request->isMethod('GET') || !$this->isHtmlResponse($response)) {
             return $response;
         }
+
+        $response->headers->set('Content-Language', $this->newtxt->sourceLanguage());
 
         $content = $response->getContent();
         if (!is_string($content) || trim($content) === '') {
