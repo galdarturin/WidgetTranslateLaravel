@@ -143,7 +143,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-about',
-                'pageHashVersion' => 'newtxt-laravel-v4-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr" lang="fr"><head><title>Bonjour</title><meta name="description" content="Bonjour description"><link rel="canonical" href="https://example.test/fr/about"><link rel="alternate" href="https://example.test/fr/about" hreflang="fr"></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -210,7 +210,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-about',
-                'pageHashVersion' => 'newtxt-laravel-v4-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr" lang="fr"><head><title>Bonjour</title><meta name="description" content="Bonjour description"><link rel="canonical" href="https://example.test/fr/about"><link rel="alternate" href="https://example.test/fr/about" hreflang="fr"></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -252,7 +252,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-without-html',
-                'pageHashVersion' => 'newtxt-laravel-v4-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Bonjour</title></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -555,6 +555,105 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response->assertSee('Contenu francais original', false);
 
         Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
+    }
+
+    public function test_php_response_cache_masks_and_rehydrates_volatile_security_values(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/newtxt-laravel-volatile-response-' . bin2hex(random_bytes(6));
+        $responseVersion = 'one';
+        $renderRequests = 0;
+        $renderedSnapshots = [];
+
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.account_settings_cache_ttl', 3600);
+        config()->set('newtxt.cache_ttl', 3600);
+        config()->set('newtxt.render_source_mode', 'response');
+        config()->set('newtxt.refresh_rendered_pages_after_local_hit', false);
+        config()->set('newtxt.sync_hashed_translations_on_render', false);
+        config()->set('app.url', 'https://example.test');
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () use (&$responseVersion) {
+            return response(
+                '<html><head><title>Recipes</title><meta name="description" content="Recipe catalog">'
+                . '<meta name="csrf-token" content="meta-' . $responseVersion . '">'
+                . '<script nonce="nonce-' . $responseVersion . '"></script></head>'
+                . '<body><main><h1>Recipes</h1><p>Stable source content.</p>'
+                . '<form><input type="hidden" name="_token" value="token-' . $responseVersion . '"></form>'
+                . '</main></body></html>',
+                200,
+            )->header('Content-Type', 'text/html; charset=UTF-8');
+        })->where('path', '.*');
+
+        try {
+            Http::fake([
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                    'siteId' => '00000000-0000-0000-0000-000000000062',
+                    'publicKey' => 'public-site-key',
+                    'sourceLanguage' => 'en',
+                    'defaultUrlMode' => 'path',
+                    'translationMode' => 'seo',
+                    'cacheTranslatedPages' => true,
+                    'targetLanguages' => [
+                        ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
+                    ],
+                ]),
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests, &$renderedSnapshots) {
+                    $renderRequests++;
+                    $payload = json_decode($request->body(), true);
+                    $sourceHtml = (string) ($payload['sourceHtmlSnapshot'] ?? '');
+                    $renderedSnapshots[] = $sourceHtml;
+
+                    return Http::response([
+                        'siteId' => '00000000-0000-0000-0000-000000000062',
+                        'languageCode' => 'fr',
+                        'path' => '/recipes',
+                        'urlMode' => 'path',
+                        'originalUrl' => 'https://example.test/recipes',
+                        'translatedUrl' => 'https://example.test/fr/recipes',
+                        'fromCache' => false,
+                        'translationReady' => true,
+                        'html' => str_replace(
+                            ['<html>', '<title>Recipes</title>', '<h1>Recipes</h1>', 'Stable source content.'],
+                            [
+                                '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr">',
+                                '<title>Recettes</title>',
+                                '<h1>Recettes</h1>',
+                                'Contenu source stable.',
+                            ],
+                            $sourceHtml,
+                        ),
+                    ]);
+                },
+            ]);
+
+            $first = $this->get('/fr/recipes');
+            $first->assertOk();
+            $first->assertSee('nonce="nonce-one"', false);
+            $first->assertSee('content="meta-one"', false);
+            $first->assertSee('value="token-one"', false);
+
+            $responseVersion = 'two';
+            $second = $this->get('/fr/recipes');
+            $second->assertOk();
+            $second->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $second->assertSee('nonce="nonce-two"', false);
+            $second->assertSee('content="meta-two"', false);
+            $second->assertSee('value="token-two"', false);
+            $second->assertDontSee('nonce="nonce-one"', false);
+            $second->assertDontSee('value="token-one"', false);
+
+            $this->assertSame(1, $renderRequests);
+            $this->assertCount(1, $renderedSnapshots);
+            $this->assertStringNotContainsString('nonce-one', $renderedSnapshots[0]);
+            $this->assertStringNotContainsString('meta-one', $renderedSnapshots[0]);
+            $this->assertStringNotContainsString('token-one', $renderedSnapshots[0]);
+            $this->assertStringContainsString('newtxt-volatile-nonce', $renderedSnapshots[0]);
+        } finally {
+            (new Filesystem())->deleteDirectory($storagePath);
+        }
     }
 
     public function test_translation_middleware_skips_non_public_application_hosts(): void

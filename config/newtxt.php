@@ -153,7 +153,7 @@ return [
     'sync_hashed_translations_on_render' => true,
     'sync_hashed_translations_after_response' => true,
     'sync_hashed_translations_on_prewarm' => true,
-    'page_hash_version' => 'newtxt-laravel-v4-runtime-rendering',
+    'page_hash_version' => 'newtxt-laravel-v5-runtime-rendering',
     'require_translated_render_marker' => true,
 
     /*

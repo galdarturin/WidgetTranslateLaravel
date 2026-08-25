@@ -27,6 +27,17 @@ class PageHasherTest extends TestCase
         );
     }
 
+    public function test_html_hash_ignores_request_specific_security_values(): void
+    {
+        $hasher = new PageHasher();
+        $first = '<html><head><meta name="csrf-token" content="token-one"><script nonce="nonce-one"></script></head>'
+            .'<body><form><input type="hidden" name="_token" value="token-one"></form></body></html>';
+        $second = '<html><head><meta name="csrf-token" content="token-two"><script nonce="nonce-two"></script></head>'
+            .'<body><form><input type="hidden" name="_token" value="token-two"></form></body></html>';
+
+        $this->assertSame($hasher->htmlHash($first), $hasher->htmlHash($second));
+    }
+
     public function test_asset_hash_is_stable_across_markup_order_and_content_changes(): void
     {
         $hasher = new PageHasher();

@@ -121,6 +121,12 @@ Source language, target languages, URL mode, widget rendering mode, SEO mode, an
 
 `NEWTXT_RENDER_SOURCE_MODE` selects where translated-page source HTML comes from. Keep the default `crawler` mode for JavaScript applications whose complete DOM is produced by NewTXT's existing HTTP/Playwright process. Set it to `response` for server-rendered PHP/Laravel pages so `newtxt.render` submits the completed public application response and creates the translated cache without launching a separate browser-rendering process. The mode is explicit because a JavaScript application shell can be valid HTML while still missing its runtime content.
 
+In `response` mode, the package masks CSP `nonce` attributes, Laravel `_token`
+form values, and `csrf-token` metadata before hashing or sending source HTML to
+NewTXT. Cached translated HTML is hydrated with the current response values
+before delivery. Request-specific security values therefore remain private and
+do not invalidate otherwise identical translated-page cache entries.
+
 ## Route Middleware
 
 Attach the middleware only to public cacheable HTML routes:
@@ -291,7 +297,7 @@ storage/app/newtxt/pages/{siteId}/{languageCode}/indexes/{lookupHash}.json
 
 For source pages, the middleware can record the Laravel-rendered source HTML response hash when `store_source_page_hashes` is enabled in the published package config. This snapshot is captured before the local SEO pass so generated head tags do not become translation source content. Full source HTML is stored locally only when `store_source_html` is enabled. In `response` source mode, request-time translated routes submit the same public HTML to the signed NewTXT render endpoint without writing that source HTML to local storage by default. Mark any public subtree that must not be read, stored, or translated with `data-cservice-ignore`.
 
-The package render policy is `newtxt-laravel-v4-runtime-rendering`. This version invalidates snapshots created before request-time PHP response rendering and source-content hash validation were introduced. A published `page_hash_version` remains an application-controlled suffix for additional invalidation, so an older published value cannot bypass the package render-policy version.
+The package render policy is `newtxt-laravel-v5-runtime-rendering`. This version invalidates snapshots created before request-specific CSP and CSRF values were masked, normalized, and rehydrated around the translated response cache. A published `page_hash_version` remains an application-controlled suffix for additional invalidation, so an older published value cannot bypass the package render-policy version.
 
 Applications provide their source sitemap entries and let the package build the translated sitemap output:
 

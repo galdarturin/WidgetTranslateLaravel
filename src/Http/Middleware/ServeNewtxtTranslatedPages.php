@@ -7,13 +7,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Newtxt\Laravel\NewtxtManager;
+use Newtxt\Laravel\Html\VolatileHtmlValues;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class ServeNewtxtTranslatedPages
 {
-    public function __construct(private readonly NewtxtManager $newtxt)
-    {
+    public function __construct(
+        private readonly NewtxtManager $newtxt,
+        private readonly VolatileHtmlValues $volatileHtml,
+    ) {
     }
 
     /**
@@ -89,7 +92,7 @@ class ServeNewtxtTranslatedPages
         }
 
         $this->recordSourceResponse($request, $response, $sourcePath);
-        $renderOptions['sourceHtmlSnapshot'] = $sourceHtml;
+        $renderOptions['sourceHtmlSnapshot'] = $this->volatileHtml->mask($sourceHtml);
         $renderOptions['refreshSourceSnapshot'] = false;
 
         $rendered = $this->newtxt->canRenderTranslatedPages()
@@ -102,7 +105,7 @@ class ServeNewtxtTranslatedPages
 
         $this->newtxt->queueRenderedPageRefresh($languageCode, $sourcePath, $renderOptions, $rendered);
 
-        return $this->replaceResponseWithRenderedHtml($response, $rendered, $languageCode);
+        return $this->replaceResponseWithRenderedHtml($response, $rendered, $languageCode, $sourceHtml);
     }
 
     /**
@@ -112,8 +115,14 @@ class ServeNewtxtTranslatedPages
         Response $response,
         array $rendered,
         string $languageCode,
+        ?string $sourceHtml = null,
     ): Response {
-        $response->setContent($rendered['html']);
+        $html = $rendered['html'];
+        if ($sourceHtml !== null) {
+            $html = $this->volatileHtml->restore($html, $sourceHtml);
+        }
+
+        $response->setContent($html);
         $response->setStatusCode(200);
         $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
         $response->headers->set('Content-Language', $languageCode);

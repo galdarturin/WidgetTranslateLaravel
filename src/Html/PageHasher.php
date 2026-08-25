@@ -7,6 +7,11 @@ use DOMElement;
 
 class PageHasher
 {
+    public function __construct(
+        private readonly VolatileHtmlValues $volatileHtml = new VolatileHtmlValues(),
+    ) {
+    }
+
     /**
      * Hash translated text by normalized content.
      *
@@ -104,6 +109,7 @@ class PageHasher
      */
     private function normalizeHtml(string $html): string
     {
+        $html = $this->volatileHtml->mask($html);
         $html = preg_replace('/<!--.*?-->/s', '', $html) ?? $html;
         $html = preg_replace('/\s+/u', ' ', trim($html)) ?? trim($html);
 

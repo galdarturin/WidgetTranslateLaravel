@@ -17,6 +17,7 @@ use Newtxt\Laravel\Console\SyncTranslationsCommand;
 use Newtxt\Laravel\Html\PageHasher;
 use Newtxt\Laravel\Html\SeoMetadataExtractor;
 use Newtxt\Laravel\Html\SeoMetadataInjector;
+use Newtxt\Laravel\Html\VolatileHtmlValues;
 use Newtxt\Laravel\Http\Controllers\NewtxtCallbackController;
 use Newtxt\Laravel\Http\Controllers\NewtxtSitemapController;
 use Newtxt\Laravel\Http\Middleware\ServeNewtxtTranslatedPages;
@@ -48,6 +49,7 @@ class NewtxtServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(PageHasher::class);
+        $this->app->singleton(VolatileHtmlValues::class);
         $this->app->singleton(SeoMetadataExtractor::class);
         $this->app->singleton(SeoMetadataInjector::class);
         $this->app->singleton(CallbackSignatureVerifier::class, function ($app) {

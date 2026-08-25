@@ -21,7 +21,7 @@ use Throwable;
 
 class NewtxtManager
 {
-    private const RENDER_POLICY_VERSION = 'newtxt-laravel-v4-runtime-rendering';
+    private const RENDER_POLICY_VERSION = 'newtxt-laravel-v5-runtime-rendering';
 
     public function __construct(
         private readonly NewtxtClient $client,
