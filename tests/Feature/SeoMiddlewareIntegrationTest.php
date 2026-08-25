@@ -494,6 +494,38 @@ class SeoMiddlewareIntegrationTest extends TestCase
         }
     }
 
+    public function test_php_response_mode_preserves_content_already_in_the_target_language(): void
+    {
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.target_languages', 'fr');
+        config()->set('newtxt.render_source_mode', 'response');
+        config()->set('app.url', 'https://example.test');
+
+        Http::fake();
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () {
+            return response(
+                '<html><head><title>Recette originale</title></head><body><main>Contenu francais original</main></body></html>',
+                200,
+            )
+                ->header('Content-Type', 'text/html; charset=UTF-8')
+                ->header('Content-Language', 'fr')
+                ->header('ETag', '"application-owned"');
+        })->where('path', '.*');
+
+        $response = $this->get('/fr/recipes/original');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Language', 'fr');
+        $response->assertHeader('ETag', '"application-owned"');
+        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertSee('Contenu francais original', false);
+
+        Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
+    }
+
     public function test_crawler_source_mode_preserves_browser_rendered_snapshot_flow(): void
     {
         $routeRenders = 0;

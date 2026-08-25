@@ -79,6 +79,10 @@ class ServeNewtxtTranslatedPages
             return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
         }
 
+        if ($this->responseAlreadyUsesLanguage($response, $languageCode)) {
+            return $response;
+        }
+
         $sourceHtml = $response->getContent();
         if (!is_string($sourceHtml) || trim($sourceHtml) === '') {
             return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
@@ -135,6 +139,21 @@ class ServeNewtxtTranslatedPages
     private function usesApplicationResponseAsSource(): bool
     {
         return strtolower(trim((string) config('newtxt.render_source_mode', 'crawler'))) === 'response';
+    }
+
+    /**
+     * Preserve application-owned content that is already localized.
+     */
+    private function responseAlreadyUsesLanguage(Response $response, string $languageCode): bool
+    {
+        $contentLanguage = strtolower(str_replace('_', '-', trim((string) $response->headers->get('Content-Language', ''))));
+        $targetLanguage = strtolower(str_replace('_', '-', trim($languageCode)));
+
+        if (preg_match('/^[a-z0-9][a-z0-9-]{1,19}$/', $contentLanguage) !== 1) {
+            return false;
+        }
+
+        return $contentLanguage === $targetLanguage;
     }
 
     /**
