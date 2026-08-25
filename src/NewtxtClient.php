@@ -10,6 +10,8 @@ class NewtxtClient
 {
     private const ApiBaseUrl = 'https://api-v1.newtxt.io/api/v1';
 
+    private const MaxSourceHtmlSnapshotBytes = 2_000_000;
+
     private readonly HttpFactory $http;
 
     private readonly string $apiKey;
@@ -79,6 +81,18 @@ class NewtxtClient
         $sourceSeoMetadata = $this->sourceSeoMetadata($options['sourceSeoMetadata'] ?? []);
         if ($sourceSeoMetadata !== []) {
             $payload['sourceSeoMetadata'] = $sourceSeoMetadata;
+        }
+
+        if (array_key_exists('sourceHtmlSnapshot', $options)) {
+            $sourceHtmlSnapshot = $options['sourceHtmlSnapshot'];
+            if (!is_string($sourceHtmlSnapshot) || trim($sourceHtmlSnapshot) === '') {
+                throw new \InvalidArgumentException('sourceHtmlSnapshot must be a non-empty HTML string.');
+            }
+            if (strlen($sourceHtmlSnapshot) > self::MaxSourceHtmlSnapshotBytes) {
+                throw new \InvalidArgumentException('sourceHtmlSnapshot exceeds the maximum supported size.');
+            }
+
+            $payload['sourceHtmlSnapshot'] = $sourceHtmlSnapshot;
         }
 
         return $this->post('/localization/integrations/laravel/pages/render', $payload, $requestTimeout);

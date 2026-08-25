@@ -108,6 +108,7 @@ NEWTXT_API_KEY=replace-with-dashboard-api-key
 NEWTXT_PRIVATE_KEY=replace-with-dashboard-private-key
 NEWTXT_CALLBACK_ENABLED=false
 NEWTXT_ROUTE_PUBLIC_DOMAIN=www.example.com
+NEWTXT_RENDER_SOURCE_MODE=crawler
 NEWTXT_SOURCE_LANGUAGE=en
 NEWTXT_PATH_LANGUAGES=de,fr,es
 ```
@@ -117,6 +118,8 @@ NEWTXT_PATH_LANGUAGES=de,fr,es
 Template values such as `placeholder-*` or `replace-with-*` are treated as unset by the package. Applications should not add their own credential sanitizers around NewTXT config values.
 
 Source language, target languages, URL mode, widget rendering mode, SEO mode, and translated-page cache policy are read from the customer's NewTXT account. Do not duplicate those values in application `.env` files.
+
+`NEWTXT_RENDER_SOURCE_MODE` selects where translated-page source HTML comes from. Keep the default `crawler` mode for JavaScript applications whose complete DOM is produced by NewTXT's existing HTTP/Playwright process. Set it to `response` for server-rendered PHP/Laravel pages so `newtxt.render` submits the completed public application response and creates the translated cache without launching a separate browser-rendering process. The mode is explicit because a JavaScript application shell can be valid HTML while still missing its runtime content.
 
 ## Route Middleware
 
@@ -210,6 +213,10 @@ scripts.
 
 Rendered HTML is stored in the Laravel cache store and as a project-local HTML snapshot. If the Laravel cache entry is missing later, the middleware rehydrates it from `storage/app/newtxt` before making a remote render request.
 
+In `response` source mode, `newtxt.render` executes the public Laravel route first and captures its successful anonymous HTML response. The package sends that HTML through the signed server-to-server render contract, replaces only the response body with complete translated HTML, and preserves application response headers. The source response hash is stored with the translated artifact, so unchanged pages use the cached translation while source-content changes invalidate and rebuild only that page. This path does not start a browser or a second SSR process. Authenticated, non-GET, non-HTML, non-200, and excluded responses are never submitted as translation sources.
+
+In the default `crawler` source mode, translated requests keep the previous behavior: the package asks NewTXT for HTML created from the scanner snapshot and does not execute a client-rendered application route when a ready translation is available. This preserves full Playwright-rendered DOM content for Vue, React, Inertia, and other JavaScript-driven sites instead of replacing it with an incomplete application shell.
+
 ## Health Check
 
 Run `php artisan newtxt:health` after installation or deployment. The command
@@ -266,9 +273,9 @@ storage/app/newtxt/pages/{siteId}/{languageCode}/indexes/{lookupHash}.json
 
 `pageHash` includes the package hash version, site ID, language, URL mode, source path, and normalized HTML hash. `lookupHash` includes the site ID, language, URL mode, source path, query string, and page hash version so translated requests can be served from local storage immediately after prewarm. Bump `page_hash_version` in the published package config when the application needs to invalidate old page artifacts after a rendering policy change.
 
-For source pages, the middleware can record the Laravel-rendered source HTML response hash when `store_source_page_hashes` is enabled in the published package config. This snapshot is captured before the local SEO pass so generated head tags do not become translation source content. Full source HTML is stored only when `store_source_html` is enabled.
+For source pages, the middleware can record the Laravel-rendered source HTML response hash when `store_source_page_hashes` is enabled in the published package config. This snapshot is captured before the local SEO pass so generated head tags do not become translation source content. Full source HTML is stored locally only when `store_source_html` is enabled. In `response` source mode, request-time translated routes submit the same public HTML to the signed NewTXT render endpoint without writing that source HTML to local storage by default. Mark any public subtree that must not be read, stored, or translated with `data-cservice-ignore`.
 
-The package render policy is `newtxt-laravel-v3`. This version invalidates snapshots created before translated-page readiness checks, authoritative translated metadata, and localized page-level JSON-LD were introduced. A published `page_hash_version` remains an application-controlled suffix for additional invalidation, so an older published value cannot bypass the package render-policy version.
+The package render policy is `newtxt-laravel-v4-runtime-rendering`. This version invalidates snapshots created before request-time PHP response rendering and source-content hash validation were introduced. A published `page_hash_version` remains an application-controlled suffix for additional invalidation, so an older published value cannot bypass the package render-policy version.
 
 Applications provide their source sitemap entries and let the package build the translated sitemap output:
 

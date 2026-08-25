@@ -32,6 +32,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Source HTML Strategy
+    |--------------------------------------------------------------------------
+    |
+    | The crawler mode preserves NewTXT's HTTP/Playwright source snapshots and
+    | is required for client-rendered JavaScript applications. The response
+    | mode submits the completed public Laravel response and avoids a separate
+    | browser-rendering process for server-rendered PHP pages.
+    |
+    */
+    'render_source_mode' => env('NEWTXT_RENDER_SOURCE_MODE', 'crawler'),
+
+    /*
+    |--------------------------------------------------------------------------
     | NewTXT API
     |--------------------------------------------------------------------------
     |

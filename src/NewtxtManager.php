@@ -150,7 +150,10 @@ class NewtxtManager
         $store = $this->cacheStore();
         $cached = $store->get($cacheKey);
         if (is_array($cached) && $this->isRenderedPageReady($cached, $languageCode)) {
-            if ($this->renderedAssetsMatchRecordedSource($cached, $path, $options)) {
+            if (
+                $this->renderedAssetsMatchRecordedSource($cached, $path, $options)
+                && $this->renderedSourceMatches($cached, $options)
+            ) {
                 $cached['fromLocalCache'] = true;
                 $cached['cacheSource'] = 'laravel-cache';
 
@@ -165,7 +168,10 @@ class NewtxtManager
         }
 
         $rendered = $this->localRenderedPageSnapshot($languageCode, $path, $options);
-        if (is_array($rendered) && !$this->renderedAssetsMatchRecordedSource($rendered, $path, $options)) {
+        if (is_array($rendered) && (
+            !$this->renderedAssetsMatchRecordedSource($rendered, $path, $options)
+            || !$this->renderedSourceMatches($rendered, $options)
+        )) {
             $rendered = null;
             $options['forceRefreshCache'] = true;
             $options['refreshSourceSnapshot'] = true;
@@ -871,6 +877,12 @@ class NewtxtManager
         }
 
         $rendered['assetHash'] = $this->hasher->assetHash($html);
+        if (isset($options['sourceHtmlSnapshot']) && is_string($options['sourceHtmlSnapshot'])) {
+            $rendered['renderSourceMode'] = 'response';
+            $rendered['sourceHtmlHash'] = $this->hasher->htmlHash($options['sourceHtmlSnapshot']);
+        } else {
+            $rendered['renderSourceMode'] = 'crawler';
+        }
 
         $allowsPartialTranslations = filter_var(
             $options['allowPartialTranslations'] ?? false,
@@ -1640,6 +1652,34 @@ class NewtxtManager
         }
 
         return $renderedAssetHash !== '' && hash_equals($sourceAssetHash, $renderedAssetHash);
+    }
+
+    /**
+     * Reject cached translations created from a different PHP-rendered response.
+     */
+    private function renderedSourceMatches(array $rendered, array $options): bool
+    {
+        $sourceHtml = $options['sourceHtmlSnapshot'] ?? null;
+        $requestedMode = is_string($sourceHtml) && trim($sourceHtml) !== '' ? 'response' : 'crawler';
+        $storedMode = trim((string) ($rendered['renderSourceMode'] ?? 'crawler'));
+        if (!hash_equals($requestedMode, $storedMode)) {
+            return false;
+        }
+
+        if ($requestedMode === 'crawler') {
+            return true;
+        }
+
+        if (!is_string($sourceHtml) || trim($sourceHtml) === '') {
+            return false;
+        }
+
+        $storedHash = trim((string) ($rendered['sourceHtmlHash'] ?? ''));
+        if ($storedHash === '') {
+            return false;
+        }
+
+        return hash_equals($this->hasher->htmlHash($sourceHtml), $storedHash);
     }
 
     /**

@@ -276,6 +276,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         config()->set('newtxt.api_key', 'api-site-key');
         config()->set('newtxt.account_settings_cache_ttl', 0);
         config()->set('newtxt.cache_ttl', 0);
+        config()->set('newtxt.render_source_mode', 'response');
         config()->set('app.url', 'https://example.test');
         $this->beforeApplicationDestroyed(static function () use ($storagePath): void {
             (new Filesystem())->deleteDirectory($storagePath);
@@ -379,10 +380,186 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 && $payload['languageCode'] === 'fr'
                 && $payload['path'] === '/about'
                 && $payload['urlMode'] === 'path'
+                && str_contains((string) ($payload['sourceHtmlSnapshot'] ?? ''), 'Source overview')
+                && ($payload['refreshSourceSnapshot'] ?? null) === false
                 && $request->hasHeader('X-NewTXT-Api-Key', 'api-site-key')
                 && $request->hasHeader('X-NewTXT-Public-Key', 'public-site-key')
                 && $request->hasHeader('X-NewTXT-Signature')
                 && !$request->hasHeader('X-NewTXT-Private-Key');
+        });
+    }
+
+    public function test_php_rendered_source_html_is_replaced_and_cached_by_content_hash(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/newtxt-laravel-rendered-source-' . bin2hex(random_bytes(6));
+        $sourceVersion = 'First recipe source';
+        $routeRenders = 0;
+        $renderRequests = 0;
+
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.account_settings_cache_ttl', 0);
+        config()->set('newtxt.cache_ttl', 86400);
+        config()->set('newtxt.render_source_mode', 'response');
+        config()->set('newtxt.refresh_rendered_pages_after_local_hit', false);
+        config()->set('newtxt.sync_hashed_translations_on_render', false);
+        config()->set('app.url', 'https://example.test');
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () use (&$sourceVersion, &$routeRenders) {
+            $routeRenders++;
+
+            return response(
+                '<html><head><title>Recipes</title><meta name="description" content="Recipe catalog"></head>'
+                . '<body><main><h1>Recipes</h1><p>' . $sourceVersion . '</p></main></body></html>',
+                200,
+            )
+                ->header('Content-Type', 'text/html; charset=UTF-8')
+                ->header('ETag', '"source-response"')
+                ->header('X-Recipe-Response', 'rendered');
+        })->where('path', '.*');
+
+        try {
+            Http::fake([
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                    'siteId' => '00000000-0000-0000-0000-000000000060',
+                    'publicKey' => 'public-site-key',
+                    'sourceLanguage' => 'en',
+                    'defaultUrlMode' => 'path',
+                    'translationMode' => 'seo',
+                    'cacheTranslatedPages' => true,
+                    'targetLanguages' => [
+                        ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
+                    ],
+                ]),
+                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests) {
+                    $renderRequests++;
+                    $payload = json_decode($request->body(), true);
+                    $sourceHtml = (string) ($payload['sourceHtmlSnapshot'] ?? '');
+                    $translatedCopy = match (true) {
+                        $sourceHtml === '' => 'Catalogue rendu par navigateur',
+                        str_contains($sourceHtml, 'Second recipe source') => 'Deuxieme catalogue traduit',
+                        default => 'Premier catalogue traduit',
+                    };
+
+                    return Http::response([
+                        'siteId' => '00000000-0000-0000-0000-000000000060',
+                        'languageCode' => 'fr',
+                        'path' => '/recipes',
+                        'urlMode' => 'path',
+                        'originalUrl' => 'https://example.test/recipes',
+                        'translatedUrl' => 'https://example.test/fr/recipes',
+                        'fromCache' => false,
+                        'translationReady' => true,
+                        'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr">'
+                            . '<head><title>Recettes</title><meta name="description" content="Catalogue de recettes"></head>'
+                            . '<body><main><h1>Recettes</h1><p>' . $translatedCopy . '</p></main></body></html>',
+                    ]);
+                },
+            ]);
+
+            $firstResponse = $this->get('/fr/recipes');
+            $firstResponse->assertOk();
+            $firstResponse->assertHeader('X-Recipe-Response', 'rendered');
+            $firstResponse->assertHeaderMissing('ETag');
+            $firstResponse->assertSee('Premier catalogue traduit', false);
+            $this->assertSame(1, $routeRenders);
+            $this->assertSame(1, $renderRequests);
+
+            $secondResponse = $this->get('/fr/recipes');
+            $secondResponse->assertOk();
+            $secondResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $secondResponse->assertSee('Premier catalogue traduit', false);
+            $this->assertSame(2, $routeRenders);
+            $this->assertSame(1, $renderRequests);
+
+            $sourceVersion = 'Second recipe source';
+            $updatedResponse = $this->get('/fr/recipes');
+            $updatedResponse->assertOk();
+            $updatedResponse->assertSee('Deuxieme catalogue traduit', false);
+            $updatedResponse->assertDontSee('Premier catalogue traduit', false);
+            $this->assertSame(3, $routeRenders);
+            $this->assertSame(2, $renderRequests);
+
+            config()->set('newtxt.render_source_mode', 'crawler');
+            $crawlerResponse = $this->get('/fr/recipes');
+            $crawlerResponse->assertOk();
+            $crawlerResponse->assertSee('Catalogue rendu par navigateur', false);
+            $crawlerResponse->assertDontSee('Deuxieme catalogue traduit', false);
+            $this->assertSame(3, $routeRenders);
+            $this->assertSame(3, $renderRequests);
+        } finally {
+            (new Filesystem())->deleteDirectory($storagePath);
+        }
+    }
+
+    public function test_crawler_source_mode_preserves_browser_rendered_snapshot_flow(): void
+    {
+        $routeRenders = 0;
+
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.account_settings_cache_ttl', 0);
+        config()->set('newtxt.cache_ttl', 0);
+        config()->set('newtxt.render_source_mode', 'crawler');
+        config()->set('app.url', 'https://example.test');
+
+        Http::fake([
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'siteId' => '00000000-0000-0000-0000-000000000061',
+                'publicKey' => 'public-site-key',
+                'sourceLanguage' => 'en',
+                'defaultUrlMode' => 'path',
+                'translationMode' => 'seo',
+                'cacheTranslatedPages' => true,
+                'targetLanguages' => [
+                    ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
+                ],
+            ]),
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+                'siteId' => '00000000-0000-0000-0000-000000000061',
+                'languageCode' => 'fr',
+                'path' => '/application',
+                'urlMode' => 'path',
+                'originalUrl' => 'https://example.test/application',
+                'translatedUrl' => 'https://example.test/fr/application',
+                'fromCache' => true,
+                'translationReady' => true,
+                'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr">'
+                    . '<head><title>Application dynamique</title></head>'
+                    . '<body><main><h1>Contenu rendu par navigateur</h1></main></body></html>',
+            ]),
+        ]);
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () use (&$routeRenders) {
+            $routeRenders++;
+
+            return response(
+                '<html><head><title>Application shell</title></head><body><div id="app"></div></body></html>',
+                200,
+            )->header('Content-Type', 'text/html; charset=UTF-8');
+        })->where('path', '.*');
+
+        $response = $this->get('/fr/application');
+
+        $response->assertOk();
+        $response->assertHeader('X-NewTXT-Translation-Status', 'ready');
+        $response->assertSee('Contenu rendu par navigateur', false);
+        $response->assertDontSee('Application shell', false);
+        $this->assertSame(0, $routeRenders);
+
+        Http::assertSent(function ($request) {
+            if (!str_contains((string) $request->url(), '/integrations/laravel/pages/render')) {
+                return false;
+            }
+
+            $payload = json_decode($request->body(), true);
+
+            return is_array($payload)
+                && ($payload['path'] ?? null) === '/application'
+                && !array_key_exists('sourceHtmlSnapshot', $payload);
         });
     }
 

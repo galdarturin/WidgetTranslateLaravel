@@ -47,36 +47,94 @@ class ServeNewtxtTranslatedPages
         }
 
         [$languageCode, $sourcePath] = $translationContext;
-        $rendered = $this->newtxt->canRenderTranslatedPages()
-            ? $this->newtxt->rememberRenderedPage($languageCode, $sourcePath, [
-                'query' => $request->getQueryString() ?? '',
-            ])
-            : null;
+        $renderOptions = [
+            'query' => $request->getQueryString() ?? '',
+        ];
 
-        if (!is_array($rendered) || !$this->newtxt->isRenderedPageReady($rendered, $languageCode)) {
-            $response = $next($request);
+        if (!$this->usesApplicationResponseAsSource()) {
+            $rendered = $this->newtxt->canRenderTranslatedPages()
+                ? $this->newtxt->rememberRenderedPage($languageCode, $sourcePath, $renderOptions)
+                : null;
 
+            if (!is_array($rendered) || !$this->newtxt->isRenderedPageReady($rendered, $languageCode)) {
+                return $this->applyIncompleteTranslatedPageSeo(
+                    $next($request),
+                    $languageCode,
+                    $sourcePath,
+                );
+            }
+
+            $this->newtxt->queueRenderedPageRefresh($languageCode, $sourcePath, $renderOptions, $rendered);
+
+            return $this->replaceResponseWithRenderedHtml(
+                response('', 200),
+                $rendered,
+                $languageCode,
+            );
+        }
+
+        $response = $next($request);
+
+        if (!$this->isRenderedPublicHtmlResponse($request, $response)) {
             return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
         }
 
-        $this->newtxt->queueRenderedPageRefresh($languageCode, $sourcePath, [
-            'query' => $request->getQueryString() ?? '',
-        ], $rendered);
+        $sourceHtml = $response->getContent();
+        if (!is_string($sourceHtml) || trim($sourceHtml) === '') {
+            return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
+        }
 
-        $response = response($rendered['html'], 200)
-            ->header('Content-Type', 'text/html; charset=UTF-8')
-            ->header('Content-Language', $languageCode)
-            ->header('Cache-Control', 'no-store')
-            ->header('X-NewTXT-Cache', $this->cacheHeader($rendered))
-            ->header('X-NewTXT-Translation-Status', 'ready');
+        $this->recordSourceResponse($request, $response, $sourcePath);
+        $renderOptions['sourceHtmlSnapshot'] = $sourceHtml;
+        $renderOptions['refreshSourceSnapshot'] = false;
+
+        $rendered = $this->newtxt->canRenderTranslatedPages()
+            ? $this->newtxt->rememberRenderedPage($languageCode, $sourcePath, $renderOptions)
+            : null;
+
+        if (!is_array($rendered) || !$this->newtxt->isRenderedPageReady($rendered, $languageCode)) {
+            return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
+        }
+
+        $this->newtxt->queueRenderedPageRefresh($languageCode, $sourcePath, $renderOptions, $rendered);
+
+        return $this->replaceResponseWithRenderedHtml($response, $rendered, $languageCode);
+    }
+
+    /**
+     * Replace only the response representation while preserving host headers.
+     */
+    private function replaceResponseWithRenderedHtml(
+        Response $response,
+        array $rendered,
+        string $languageCode,
+    ): Response {
+        $response->setContent($rendered['html']);
+        $response->setStatusCode(200);
+        $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
+        $response->headers->set('Content-Language', $languageCode);
+        $response->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('X-NewTXT-Cache', $this->cacheHeader($rendered));
+        $response->headers->set('X-NewTXT-Translation-Status', 'ready');
+        foreach (['Content-Length', 'Content-MD5', 'Digest', 'ETag', 'Last-Modified'] as $staleEntityHeader) {
+            $response->headers->remove($staleEntityHeader);
+        }
 
         foreach (['pageHash' => 'X-NewTXT-Page-Hash', 'htmlHash' => 'X-NewTXT-Html-Hash'] as $key => $header) {
             if (isset($rendered[$key]) && is_string($rendered[$key]) && $rendered[$key] !== '') {
-                $response->header($header, $rendered[$key]);
+                $response->headers->set($header, $rendered[$key]);
             }
         }
 
         return $response;
+    }
+
+    /**
+     * Use the completed Laravel response only when explicitly configured.
+     */
+    private function usesApplicationResponseAsSource(): bool
+    {
+        return strtolower(trim((string) config('newtxt.render_source_mode', 'crawler'))) === 'response';
     }
 
     /**
@@ -225,9 +283,9 @@ class ServeNewtxtTranslatedPages
     /**
      * Persist the source page hash for public HTML responses.
      */
-    private function recordSourceResponse(Request $request, Response $response): void
+    private function recordSourceResponse(Request $request, Response $response, ?string $sourcePath = null): void
     {
-        if (!$request->isMethod('GET') || !$this->isHtmlResponse($response)) {
+        if (!$request->isMethod('GET') || $response->getStatusCode() !== 200 || !$this->isHtmlResponse($response)) {
             return;
         }
 
@@ -237,7 +295,7 @@ class ServeNewtxtTranslatedPages
         }
 
         try {
-            $this->newtxt->recordSourcePage('/' . ltrim($request->path(), '/'), $content, [
+            $this->newtxt->recordSourcePage($sourcePath ?? '/' . ltrim($request->path(), '/'), $content, [
                 'query' => $request->getQueryString() ?? '',
             ]);
         } catch (Throwable) {
@@ -285,5 +343,15 @@ class ServeNewtxtTranslatedPages
         $contentType = strtolower((string) $response->headers->get('Content-Type', ''));
 
         return str_contains($contentType, 'text/html');
+    }
+
+    /**
+     * Accept only successful public GET HTML responses as translation sources.
+     */
+    private function isRenderedPublicHtmlResponse(Request $request, Response $response): bool
+    {
+        return $request->isMethod('GET')
+            && $response->getStatusCode() === 200
+            && $this->isHtmlResponse($response);
     }
 }
