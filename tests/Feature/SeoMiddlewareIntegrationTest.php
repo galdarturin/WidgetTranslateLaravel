@@ -526,6 +526,60 @@ class SeoMiddlewareIntegrationTest extends TestCase
         Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
     }
 
+    public function test_php_response_mode_accepts_a_trusted_application_content_language_attribute(): void
+    {
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.target_languages', 'fr');
+        config()->set('newtxt.render_source_mode', 'response');
+        config()->set('newtxt.response_content_language_attributes', ['content_locale']);
+        config()->set('app.url', 'https://example.test');
+
+        Http::fake();
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function (Request $request) {
+            $request->attributes->set('content_locale', 'fr');
+
+            return response(
+                '<html><head><title>Recette originale</title></head><body><main>Contenu francais original</main></body></html>',
+                200,
+            )->header('Content-Type', 'text/html; charset=UTF-8');
+        })->where('path', '.*');
+
+        $response = $this->get('/fr/recipes/original');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Language', 'fr');
+        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertSee('Contenu francais original', false);
+
+        Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
+    }
+
+    public function test_translation_middleware_skips_non_public_application_hosts(): void
+    {
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.target_languages', 'fr');
+        config()->set('newtxt.route_public_domain', 'example.test');
+
+        Http::fake();
+
+        Route::middleware(['web', 'newtxt.render'])->get('/{path?}', function () {
+            return response('<html><body><main>Private panel page</main></body></html>', 200)
+                ->header('Content-Type', 'text/html; charset=UTF-8');
+        })->where('path', '.*');
+
+        $response = $this->get('https://panel.example.test/fr/dashboard');
+
+        $response->assertOk();
+        $response->assertHeaderMissing('Content-Language');
+        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertSee('Private panel page', false);
+
+        Http::assertNothingSent();
+    }
+
     public function test_crawler_source_mode_preserves_browser_rendered_snapshot_flow(): void
     {
         $routeRenders = 0;

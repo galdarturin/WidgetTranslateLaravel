@@ -83,6 +83,7 @@ return [
     'request_language_attributes' => [
         'newtxt_language_code',
     ],
+    'response_content_language_attributes' => [],
     'route_public_domain' => env('NEWTXT_ROUTE_PUBLIC_DOMAIN', env('NEWTXT_SITE_HOST')),
     'route_reserved_prefixes' => [
         '_debugbar',

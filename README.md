@@ -145,6 +145,9 @@ $middleware->prepend([
 
 The resolver rewrites localized URLs to source application routes and exposes
 the trusted `newtxt_language_code` and `newtxt_url_mode` request attributes.
+It also rewrites localized state-changing routes without translating their
+responses, so forms can keep the language prefix while Laravel still performs
+its normal CSRF, authentication, authorization, and validation checks.
 Set `route_public_domain` when `app.url` does not identify the shared base domain.
 The same value restricts the package-owned translated sitemap to the public
 website host so it is not exposed on administration or API domains.
@@ -160,6 +163,19 @@ using the current request path as the source path. The default allow-list is:
     'widget_language_subdomain',
 ],
 ```
+
+Server-rendered applications can own content that is already written in the
+requested language. In `response` mode, set `Content-Language` on that response,
+or expose a trusted internal request attribute through the published config:
+
+```php
+'response_content_language_attributes' => [
+    'content_locale',
+],
+```
+
+When the declared language matches the requested target language, the package
+preserves the application response and does not send it to the translation API.
 
 ## Widget Rendering
 

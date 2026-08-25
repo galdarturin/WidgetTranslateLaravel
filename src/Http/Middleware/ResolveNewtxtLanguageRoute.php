@@ -23,9 +23,7 @@ class ResolveNewtxtLanguageRoute
             return $next($request);
         }
 
-        if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
-            return $next($request);
-        }
+        $isSafeNavigation = $request->isMethod('GET') || $request->isMethod('HEAD');
 
         $request = $this->resolveLanguageSubdomain($request);
         if ($request->attributes->has('newtxt_language_code')) {
@@ -57,6 +55,10 @@ class ResolveNewtxtLanguageRoute
         $targetPath = '/' . implode('/', $targetSegments);
 
         if ($languageCode === $sourceLanguage) {
+            if (!$isSafeNavigation) {
+                return $next($request);
+            }
+
             $sourceRequest = $this->duplicateWithPath($request, $targetPath);
             $response = $next($sourceRequest);
 

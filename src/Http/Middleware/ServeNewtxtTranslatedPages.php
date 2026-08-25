@@ -79,7 +79,7 @@ class ServeNewtxtTranslatedPages
             return $this->applyIncompleteTranslatedPageSeo($response, $languageCode, $sourcePath);
         }
 
-        if ($this->responseAlreadyUsesLanguage($response, $languageCode)) {
+        if ($this->responseAlreadyUsesLanguage($request, $response, $languageCode)) {
             return $response;
         }
 
@@ -144,16 +144,46 @@ class ServeNewtxtTranslatedPages
     /**
      * Preserve application-owned content that is already localized.
      */
-    private function responseAlreadyUsesLanguage(Response $response, string $languageCode): bool
+    private function responseAlreadyUsesLanguage(Request $request, Response $response, string $languageCode): bool
     {
-        $contentLanguage = strtolower(str_replace('_', '-', trim((string) $response->headers->get('Content-Language', ''))));
-        $targetLanguage = strtolower(str_replace('_', '-', trim($languageCode)));
+        $targetLanguage = $this->normalizeContentLanguage($languageCode);
+        $contentLanguage = $this->normalizeContentLanguage($response->headers->get('Content-Language', ''));
 
-        if (preg_match('/^[a-z0-9][a-z0-9-]{1,19}$/', $contentLanguage) !== 1) {
-            return false;
+        if ($contentLanguage !== null) {
+            return $contentLanguage === $targetLanguage;
         }
 
-        return $contentLanguage === $targetLanguage;
+        foreach ((array) config('newtxt.response_content_language_attributes', []) as $attribute) {
+            $attribute = trim((string) $attribute);
+            if ($attribute === '') {
+                continue;
+            }
+
+            $contentLanguage = $this->normalizeContentLanguage($request->attributes->get($attribute));
+            if ($contentLanguage === $targetLanguage) {
+                $response->headers->set('Content-Language', $contentLanguage);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Normalize a language declaration supplied by trusted application code.
+     */
+    private function normalizeContentLanguage(mixed $value): ?string
+    {
+        if (!is_scalar($value)) {
+            return null;
+        }
+
+        $languageCode = strtolower(str_replace('_', '-', trim((string) $value)));
+
+        return preg_match('/^[a-z0-9][a-z0-9-]{1,19}$/', $languageCode) === 1
+            ? $languageCode
+            : null;
     }
 
     /**
@@ -239,6 +269,10 @@ class ServeNewtxtTranslatedPages
             return false;
         }
 
+        if (!$this->isPublicHost($request)) {
+            return false;
+        }
+
         if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
             return false;
         }
@@ -258,6 +292,16 @@ class ServeNewtxtTranslatedPages
         }
 
         return !Str::startsWith($request->path(), ['_', '.']);
+    }
+
+    /**
+     * Restrict translation handling to the configured public application host.
+     */
+    private function isPublicHost(Request $request): bool
+    {
+        $publicDomain = strtolower(trim((string) config('newtxt.route_public_domain', '')));
+
+        return $publicDomain === '' || strtolower($request->getHost()) === trim($publicDomain, '.');
     }
 
     /**

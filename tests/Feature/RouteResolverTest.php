@@ -34,6 +34,30 @@ class RouteResolverTest extends TestCase
         ], json_decode((string) $response->getContent(), true));
     }
 
+    public function test_localized_post_path_is_rewritten_without_changing_the_request_payload(): void
+    {
+        config()->set('newtxt.source_language', 'en');
+        config()->set('newtxt.target_languages', ['fr']);
+        $request = Request::create('/fr/favorites/recipe', 'POST', ['intent' => 'add']);
+
+        $response = app(ResolveNewtxtLanguageRoute::class)->handle(
+            $request,
+            static fn (Request $localized): Response => response()->json([
+                'method' => $localized->getMethod(),
+                'path' => $localized->getPathInfo(),
+                'intent' => $localized->input('intent'),
+                'language' => $localized->attributes->get('newtxt_language_code'),
+            ]),
+        );
+
+        $this->assertSame([
+            'method' => 'POST',
+            'path' => '/favorites/recipe',
+            'intent' => 'add',
+            'language' => 'fr',
+        ], json_decode((string) $response->getContent(), true));
+    }
+
     public function test_source_language_path_redirects_to_the_canonical_source_path(): void
     {
         config()->set('newtxt.source_language', 'en');
