@@ -174,6 +174,10 @@ return [
     'sitemap_max_urls' => 50000,
     'sitemap_max_bytes' => 50000000,
     'sitemap_http_cache_ttl' => 300,
+    'sitemap_service_sync_enabled' => true,
+    'sitemap_service_sync_ttl' => 300,
+    'sitemap_service_sync_max_urls' => 5000,
+    'sitemap_service_sync_cache_prefix' => 'newtxt:sitemap-publications',
     'sitemap_middleware' => [],
     'sitemap_path_policy' => null,
 

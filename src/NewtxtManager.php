@@ -629,8 +629,99 @@ class NewtxtManager
         );
 
         $sitemap = $this->sitemap ?? app(TranslatedSitemapStore::class);
+        $entries = $this->renderedPageSitemapEntries($siteUrl, $options);
+        $entries = array_merge($entries, $this->servicePublishedSitemapEntries($options));
 
-        return $sitemap->put($this->renderedPageSitemapEntries($siteUrl, $options), $options);
+        return $sitemap->put($entries, $options);
+    }
+
+    /**
+     * Read service-ready translated URLs for automatic local sitemap output.
+     *
+     * The service lists only pages backed by complete rendered HTML cache. The
+     * package validates every URL against the configured site origin before it
+     * is persisted to the public sitemap.
+     *
+     * @return list<array{loc:string,lastmod:string,languageCode:string,path:string,urlMode:string}>
+     */
+    public function servicePublishedSitemapEntries(array $options = []): array
+    {
+        if (
+            !(bool) $this->config->get('newtxt.sitemap_service_sync_enabled', true)
+            || !$this->canRenderTranslatedPages()
+        ) {
+            return [];
+        }
+
+        $urlMode = $this->normalizeUrlMode($options['urlMode'] ?? $this->urlMode()) ?? 'path';
+        $maximumUrls = max(1, min(5000, (int) $this->config->get('newtxt.sitemap_service_sync_max_urls', 5000)));
+        $load = function () use ($urlMode, $maximumUrls): array {
+            try {
+                $payload = $this->client->publishedPages($urlMode, $maximumUrls);
+            } catch (Throwable) {
+                return [];
+            }
+
+            $pages = $payload['pages'] ?? null;
+            if (!is_array($pages)) {
+                return [];
+            }
+
+            $sitemap = $this->sitemap ?? app(TranslatedSitemapStore::class);
+            $languages = $this->sitemapLanguages();
+            $entries = [];
+
+            foreach ($pages as $page) {
+                if (!is_array($page)) {
+                    continue;
+                }
+
+                $languageCode = $this->normalizeLanguageCode((string) ($page['languageCode'] ?? ''));
+                $pageUrlMode = $this->normalizeUrlMode($page['urlMode'] ?? null);
+                $path = $this->normalizePath((string) ($page['path'] ?? '/'));
+                $location = $this->safeHttpUrl($page['translatedUrl'] ?? null);
+                if (
+                    !in_array($languageCode, $languages, true)
+                    || $pageUrlMode !== $urlMode
+                    || $location === null
+                    || !$sitemap->acceptsLocation($location)
+                    || $this->isExplicitlyExcludedFromSitemap($path)
+                ) {
+                    continue;
+                }
+
+                $publishedAt = trim((string) ($page['publishedUtc'] ?? ''));
+                $timestamp = $publishedAt !== '' ? strtotime($publishedAt) : false;
+                $entries[$location] = [
+                    'loc' => $location,
+                    'lastmod' => $timestamp !== false ? gmdate('c', $timestamp) : gmdate('c'),
+                    'languageCode' => $languageCode,
+                    'path' => $path,
+                    'urlMode' => $urlMode,
+                ];
+            }
+
+            ksort($entries, SORT_STRING);
+
+            return array_values($entries);
+        };
+
+        $ttl = max(0, (int) $this->config->get('newtxt.sitemap_service_sync_ttl', 300));
+        if (filter_var($options['forceServiceRefresh'] ?? false, FILTER_VALIDATE_BOOL) || $ttl === 0) {
+            return $load();
+        }
+
+        $prefix = trim((string) $this->config->get(
+            'newtxt.sitemap_service_sync_cache_prefix',
+            'newtxt:sitemap-publications',
+        ), ':');
+        $cacheKey = $prefix . ':' . sha1(json_encode([
+            $this->publicKey(),
+            $urlMode,
+            $maximumUrls,
+        ], JSON_THROW_ON_ERROR));
+
+        return $this->cacheStore()->remember($cacheKey, $ttl, $load);
     }
 
     /**

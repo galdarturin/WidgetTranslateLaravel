@@ -313,4 +313,36 @@ class ClientSignatureTest extends TestCase
                 && !$request->hasHeader('X-NewTXT-Private-Key');
         });
     }
+
+    public function test_client_signs_the_service_publication_manifest_query(): void
+    {
+        config()->set('newtxt.public_key', 'public-key');
+        config()->set('newtxt.private_key', 'private-key');
+        config()->set('newtxt.api_key', 'api-key');
+
+        Http::fake([
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/publications*' => Http::response([
+                'pages' => [],
+            ]),
+        ]);
+
+        app(NewtxtClient::class)->publishedPages('path', 250);
+
+        Http::assertSent(function ($request) {
+            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $target = '/localization/integrations/laravel/pages/publications?urlMode=path&limit=250';
+            $expectedSignature = 'sha256=' . hash_hmac(
+                'sha256',
+                $timestamp . '.GET.' . $target . '.',
+                'private-key',
+            );
+
+            return $request->method() === 'GET'
+                && str_contains((string) $request->url(), $target)
+                && $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
+                && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
+                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature)
+                && !$request->hasHeader('X-NewTXT-Private-Key');
+        });
+    }
 }

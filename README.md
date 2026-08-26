@@ -305,7 +305,7 @@ Applications provide their source sitemap entries and let the package build the 
 $entries = Newtxt::sitemapEntries($sourceEntries, 'https://example.com', ['urlMode' => 'path']);
 ```
 
-The package reads target languages from NewTXT account settings or local fallback config, but publishes a translated sitemap location only after a complete canonical rendered-page snapshot has been stored for that language and path. By default, existing ready snapshot URLs are not removed from sitemap output just because widget translation is later disabled, a target language is disabled, or a path is excluded from widget runtime. NewTXT dashboard users can opt in to automatic sitemap cleanup for unavailable translated pages. Explicit page-level "remove from sitemap" rules always apply. Query-string snapshots, snapshots without stored HTML, and incomplete or older-version snapshots are excluded.
+The package reads target languages from NewTXT account settings or local fallback config, but publishes a translated sitemap location only after either the service or the package has stored complete rendered HTML for that language and path. By default, existing ready URLs are not removed from sitemap output just because widget translation is later disabled, a target language is disabled, or a path is excluded from widget runtime. NewTXT dashboard users can opt in to automatic sitemap cleanup for unavailable translated pages. Explicit page-level "remove from sitemap" rules always apply. Query-string snapshots, snapshots without stored HTML, and incomplete or older-version local snapshots are excluded.
 
 ## Translated Page Sitemap
 
@@ -315,13 +315,15 @@ The package exposes a dedicated public sitemap on the customer domain:
 https://example.com/translate-sitemap.xml
 ```
 
-The XML is regenerated after a complete translated page snapshot is stored and whenever the public sitemap is requested. Refreshes preserve previously written sitemap URLs by default, so a temporary empty snapshot set during deployment or account-settings downtime does not clear already published translated URLs. Set `sitemap_preserve_existing` to `false` only when the application must rebuild the file strictly from currently stored snapshots. The local artifact is written atomically to:
+The XML is regenerated after a complete translated page snapshot is stored and whenever the public sitemap is requested. By default, the package also reads the signed NewTXT publication manifest and immediately includes service-rendered pages that have not been requested through the Laravel application yet. This does not start a crawler, SSR process, or translation provider call during the sitemap request: the service manifest contains only URLs already backed by complete rendered HTML cache. Refreshes preserve previously written sitemap URLs by default, so a temporary empty snapshot set during deployment or account-settings downtime does not clear already published translated URLs. Set `sitemap_service_sync_enabled` to `false` only when the application must publish project-local snapshots exclusively. Set `sitemap_preserve_existing` to `false` only when the application must rebuild the file strictly from currently available entries. The local artifact is written atomically to:
 
 ```text
 storage/app/newtxt/sitemaps/translate-sitemap.xml
 ```
 
-Only absolute HTTP(S) URLs on the configured site origin or a language subdomain are written, and new URLs must be backed by complete, current-version translated HTML snapshots. Preserved artifacts are revalidated, so foreign hosts, unrelated subdomains, scheme downgrades, and unexpected ports are discarded. The route returns XML with `ETag`, `Last-Modified`, bounded public caching, and `X-Content-Type-Options: nosniff`. Query-string URLs remain excluded unless `sitemap_include_query_strings` is explicitly enabled.
+The signed manifest is cached for `sitemap_service_sync_ttl` seconds and is bounded by `sitemap_service_sync_max_urls`. These package settings are safe local performance controls; no service credentials or translated HTML are exposed in the public sitemap response.
+
+Only absolute HTTP(S) URLs on the configured site origin or a language subdomain are written, and new URLs must be backed by complete rendered HTML in the service cache or a current-version local snapshot. Preserved artifacts are revalidated, so foreign hosts, unrelated subdomains, scheme downgrades, and unexpected ports are discarded. The route returns XML with `ETag`, `Last-Modified`, bounded public caching, and `X-Content-Type-Options: nosniff`. Query-string URLs remain excluded unless `sitemap_include_query_strings` is explicitly enabled.
 
 Host applications may provide business-specific public path eligibility without
 parsing translated XML themselves. Implement

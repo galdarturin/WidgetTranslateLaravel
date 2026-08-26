@@ -124,6 +124,17 @@ class NewtxtClient
     }
 
     /**
+     * Read service-published translated pages for automatic sitemap generation.
+     */
+    public function publishedPages(string $urlMode = 'path', int $limit = 5000): array
+    {
+        return $this->get('/localization/integrations/laravel/pages/publications', [
+            'urlMode' => $urlMode,
+            'limit' => max(1, min(5000, $limit)),
+        ]);
+    }
+
+    /**
      * Reset NewTXT's remote rendered page cache for a page or language.
      *
      * Local Laravel cache is cleared separately by NewtxtManager because the

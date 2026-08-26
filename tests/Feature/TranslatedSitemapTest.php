@@ -127,6 +127,62 @@ class TranslatedSitemapTest extends TestCase
         }
     }
 
+    public function test_public_sitemap_imports_service_ready_pages_without_rendering_them_in_request(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/newtxt-laravel-service-sitemap-' . bin2hex(random_bytes(6));
+        config()->set('app.url', 'https://example.test');
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.public_key', 'public-publication-key');
+        config()->set('newtxt.private_key', 'private-publication-key');
+        config()->set('newtxt.api_key', 'api-publication-key');
+        config()->set('newtxt.account_settings_cache_ttl', 0);
+        config()->set('newtxt.sitemap_service_sync_ttl', 0);
+
+        Http::fake([
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'siteId' => 'site-publications',
+                'sourceLanguage' => 'en',
+                'defaultUrlMode' => 'path',
+                'translationMode' => 'seo',
+                'cacheTranslatedPages' => true,
+                'targetLanguages' => [
+                    ['languageCode' => 'fr', 'displayName' => 'French'],
+                ],
+            ]),
+            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/publications*' => Http::response([
+                'siteId' => 'site-publications',
+                'urlMode' => 'path',
+                'pages' => [[
+                    'languageCode' => 'fr',
+                    'path' => '/already-translated',
+                    'urlMode' => 'path',
+                    'translatedUrl' => 'https://example.test/fr/already-translated',
+                    'publishedUtc' => '2026-08-26T10:00:00+00:00',
+                ]],
+            ]),
+        ]);
+
+        try {
+            $response = $this->get('/translate-sitemap.xml');
+
+            $response->assertOk();
+            $response->assertSee(
+                '<loc>https://example.test/fr/already-translated</loc>',
+                false,
+            );
+            Http::assertSent(fn ($request): bool => str_contains(
+                (string) $request->url(),
+                '/localization/integrations/laravel/pages/publications',
+            ));
+            Http::assertNotSent(fn ($request): bool => str_contains(
+                (string) $request->url(),
+                '/localization/integrations/laravel/pages/render',
+            ));
+        } finally {
+            (new Filesystem())->deleteDirectory($storagePath);
+        }
+    }
+
     public function test_refresh_preserves_existing_sitemap_urls_when_snapshot_set_is_temporarily_empty(): void
     {
         $storagePath = sys_get_temp_dir() . '/newtxt-laravel-preserved-sitemap-' . bin2hex(random_bytes(6));
