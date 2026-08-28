@@ -49,10 +49,10 @@ composer require newtxt/newtxt-translate
 php artisan vendor:publish --tag=newtxt-config
 ```
 
-To target the Laravel 13-compatible v1.15 release line explicitly:
+To target the Laravel 13-compatible v1.17 release line explicitly:
 
 ```bash
-composer require newtxt/newtxt-translate:^1.15
+composer require newtxt/newtxt-translate:^1.17 -W
 ```
 
 ## Compatibility
