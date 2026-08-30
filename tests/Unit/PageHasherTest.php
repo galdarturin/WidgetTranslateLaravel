@@ -69,4 +69,34 @@ class PageHasherTest extends TestCase
             $hasher->assetHash('<html><head><link rel="stylesheet" href="/build/app-b.css"></head></html>')
         );
     }
+
+    public function test_asset_hash_ignores_cloudflare_email_decoder_injected_after_origin_rendering(): void
+    {
+        $hasher = new PageHasher();
+        $origin = <<<'HTML'
+            <html><head>
+                <link rel="stylesheet" href="/build/app-a.css">
+                <script type="module" src="/build/app-a.js"></script>
+            </head><body>Hello</body></html>
+            HTML;
+        $edgeResponse = <<<'HTML'
+            <html><head>
+                <link rel="stylesheet" href="/build/app-a.css">
+                <script type="module" src="/build/app-a.js"></script>
+                <script src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+            </head><body>Hello</body></html>
+            HTML;
+
+        $this->assertSame($hasher->assetHash($origin), $hasher->assetHash($edgeResponse));
+    }
+
+    public function test_asset_hash_keeps_unrecognized_cloudflare_scripts_in_the_fingerprint(): void
+    {
+        $hasher = new PageHasher();
+
+        $this->assertNotSame(
+            $hasher->assetHash('<html><head><script src="/build/app-a.js"></script></head></html>'),
+            $hasher->assetHash('<html><head><script src="/build/app-a.js"></script><script src="/cdn-cgi/custom.js"></script></head></html>')
+        );
+    }
 }

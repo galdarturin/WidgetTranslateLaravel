@@ -124,10 +124,25 @@ class PageHasher
     private function appendAssetReference(array &$assets, string $kind, string $reference): void
     {
         $reference = trim(html_entity_decode($reference, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        if ($reference === '') {
+        if ($reference === '' || $this->isEdgeInjectedRuntimeAsset($kind, $reference)) {
             return;
         }
 
         $assets[] = $kind . ':' . $reference;
+    }
+
+    /**
+     * Ignore runtime assets injected after the application response leaves the origin.
+     */
+    private function isEdgeInjectedRuntimeAsset(string $kind, string $reference): bool
+    {
+        if ($kind !== 'script') {
+            return false;
+        }
+
+        $path = parse_url($reference, PHP_URL_PATH);
+
+        return is_string($path)
+            && preg_match('#^/cdn-cgi/scripts/[^/]+/cloudflare-static/email-decode\.min\.js$#i', $path) === 1;
     }
 }
