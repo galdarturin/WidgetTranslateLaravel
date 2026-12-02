@@ -7,6 +7,33 @@ use PHPUnit\Framework\TestCase;
 
 class SeoMetadataInjectorTest extends TestCase
 {
+    public function test_head_formatting_preserves_raw_content_and_original_body(): void
+    {
+        $script = "<script>const value = \"<tag>\";\n  const count = 2;</script>";
+        $body = "<body><pre>  value\n    count</pre><p>Read <strong>this</strong> now.</p></body>";
+        $injector = new SeoMetadataInjector();
+        $metadata = [
+            'canonicalUrl' => 'https://example.test/fr/about',
+            'replaceCanonical' => true,
+            'replaceAlternates' => true,
+            'alternates' => [
+                ['href' => 'https://example.test/fr/about', 'hreflang' => 'fr'],
+                ['href' => 'https://example.test/de/about', 'hreflang' => 'de'],
+            ],
+        ];
+        $html = $injector->apply('<html><head><title>Example</title>' . $script . '</head>' . $body . '</html>', $metadata);
+
+        $this->assertStringContainsString($script, $html);
+        $this->assertStringContainsString($body, $html);
+        $this->assertStringContainsString("\n    <link rel=\"canonical\"", $html);
+        $this->assertStringContainsString("\n    <link rel=\"alternate\"", $html);
+        $this->assertStringNotContainsString('><link', $html);
+        $repeated = $injector->apply($html, $metadata);
+        $this->assertStringContainsString($script, $repeated);
+        $this->assertStringContainsString($body, $repeated);
+        $this->assertStringNotContainsString('><link', $repeated);
+    }
+
     public function test_it_adds_only_missing_safe_seo_metadata(): void
     {
         $injector = new SeoMetadataInjector();

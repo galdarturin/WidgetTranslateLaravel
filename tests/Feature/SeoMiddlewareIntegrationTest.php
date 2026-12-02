@@ -360,7 +360,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response->assertSee('<link rel="alternate" href="https://example.test/about" hreflang="en">', false);
         $response->assertSee('<link rel="alternate" href="https://example.test/about" hreflang="x-default">', false);
         $response->assertSee('<link rel="alternate" href="https://example.test/fr/about" hreflang="fr">', false);
-        $response->assertDontSee('hreflang="de"', false);
+        $response->assertSee('<link rel="alternate" href="https://example.test/de/about" hreflang="de">', false);
         $response->assertSee('<meta name="robots" content="index,follow">', false);
         $response->assertSee('<title>Bonjour title</title>', false);
         $response->assertSee('<meta property="og:title" content="Bonjour title">', false);

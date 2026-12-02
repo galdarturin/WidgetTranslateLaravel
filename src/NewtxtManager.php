@@ -1365,7 +1365,9 @@ class NewtxtManager
             ];
         }
 
-        $languages = $this->readyLanguagesForPath($path, $urlMode);
+        $languages = $languageCode === null
+            ? $this->readyLanguagesForPath($path, $urlMode)
+            : $this->targetLanguages();
         if ($languageCode !== null) {
             $languages[] = $this->normalizeLanguageCode($languageCode);
             $languages = array_values(array_unique($languages));
@@ -1398,8 +1400,8 @@ class NewtxtManager
      * Return target languages with a complete canonical snapshot for this path.
      *
      * Only snapshot-backed variants are advertised from source pages. The
-     * currently rendered language is added by pageAlternates() before the new
-     * snapshot is persisted.
+     * translated pages advertise all configured target languages independently
+     * of which variants have already been requested into the local cache.
      *
      * @return list<string>
      */

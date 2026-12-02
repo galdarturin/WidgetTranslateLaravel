@@ -149,12 +149,32 @@ class SeoMetadataInjector
             $this->localizeStructuredData($document, $languageCode, $canonicalUrl, $title, $description);
         }
 
+        $this->formatHeadChildren($document, $head);
         $result = $document->saveHTML();
         if (!is_string($result)) {
             return $html;
         }
 
         return $this->mergeRenderedHeadIntoOriginalHtml($html, $result, $languageCode);
+    }
+
+    private function formatHeadChildren(DOMDocument $document, DOMElement $head): void
+    {
+        $children = iterator_to_array($head->childNodes);
+        foreach ($children as $child) {
+            if ($child instanceof \DOMText && preg_match('/^[\t\n\f\r ]*$/D', $child->data) !== 1) {
+                return;
+            }
+        }
+
+        foreach ($children as $child) {
+            if ($child instanceof \DOMText) {
+                $head->removeChild($child);
+            } else {
+                $head->insertBefore($document->createTextNode("\n    "), $child);
+            }
+        }
+        $head->appendChild($document->createTextNode("\n  "));
     }
 
     private function stripDomEncodingMarker(string $html): string
