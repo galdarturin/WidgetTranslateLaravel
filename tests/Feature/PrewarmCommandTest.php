@@ -21,7 +21,7 @@ class PrewarmCommandTest extends TestCase
         $sourceRefreshByLanguage = [];
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000061',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -35,7 +35,7 @@ class PrewarmCommandTest extends TestCase
                     ['languageCode' => 'de', 'displayName' => 'German', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderedLanguages, &$sourceRefreshByLanguage) {
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderedLanguages, &$sourceRefreshByLanguage) {
                 $payload = $request->data();
                 $languageCode = (string) ($payload['languageCode'] ?? '');
                 $renderedLanguages[] = $languageCode;
@@ -81,7 +81,7 @@ class PrewarmCommandTest extends TestCase
         config()->set('newtxt.sync_hashed_translations_on_prewarm', false);
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000060',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -92,7 +92,7 @@ class PrewarmCommandTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000060',
                 'languageCode' => 'fr',
                 'path' => '/about',

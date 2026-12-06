@@ -29,7 +29,7 @@ class ClearCacheCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Cleared NewTXT local cache for {$language} {$path}.");
+        $this->info("Cleared TranslateSEO local cache for {$language} {$path}.");
 
         return self::SUCCESS;
     }

@@ -20,7 +20,7 @@ class RefreshSitemapCommand extends Command
     public function handle(NewtxtManager $newtxt, Filesystem $files): int
     {
         if (!(bool) config('newtxt.sitemap_enabled', true)) {
-            $this->error('The translated-page sitemap is disabled in the NewTXT configuration.');
+            $this->error('The translated-page sitemap is disabled in the TranslateSEO configuration.');
 
             return self::FAILURE;
         }
@@ -56,7 +56,7 @@ class RefreshSitemapCommand extends Command
         $directive = 'Sitemap: ' . $sitemapUrl;
 
         if ($this->containsDirective($contents, $directive)) {
-            $this->info('robots.txt already declares the NewTXT sitemap.');
+            $this->info('robots.txt already declares the TranslateSEO sitemap.');
 
             return self::SUCCESS;
         }
@@ -69,7 +69,7 @@ class RefreshSitemapCommand extends Command
 
         $files->ensureDirectoryExists(dirname($robotsPath));
         $this->write($files, $robotsPath, $contents);
-        $this->info('Added the NewTXT sitemap directive to public/robots.txt.');
+        $this->info('Added the TranslateSEO sitemap directive to public/robots.txt.');
 
         return self::SUCCESS;
     }

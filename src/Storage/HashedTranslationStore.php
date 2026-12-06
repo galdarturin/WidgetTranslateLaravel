@@ -41,7 +41,7 @@ class HashedTranslationStore
     }
 
     /**
-     * Store translated nodes returned by the NewTXT page translation API.
+     * Store translated nodes returned by the TranslateSEO page translation API.
      */
     public function putNodes(string $languageCode, array $nodes, array $metadata = []): int
     {

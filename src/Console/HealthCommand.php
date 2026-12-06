@@ -15,7 +15,7 @@ class HealthCommand extends Command
     protected $signature = 'newtxt:health
         {--json : Output a machine-readable health report.}';
 
-    protected $description = 'Check NewTXT server-rendering readiness without displaying credential values.';
+    protected $description = 'Check TranslateSEO server-rendering readiness without displaying credential values.';
 
     /**
      * Verify the local integration contract and the signed account-settings request.
@@ -83,8 +83,8 @@ class HealthCommand extends Command
         } else {
             $this->table(['Check', 'Status'], $this->tableRows($report));
             $serverRenderingReady
-                ? $this->info('NewTXT server-side rendering is ready.')
-                : $this->error('NewTXT server-side rendering is not ready.');
+                ? $this->info('TranslateSEO server-side rendering is ready.')
+                : $this->error('TranslateSEO server-side rendering is not ready.');
         }
 
         return $serverRenderingReady ? self::SUCCESS : self::FAILURE;

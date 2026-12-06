@@ -3,14 +3,14 @@
 ## Metadata
 
 - Schema version: 1
-- Last updated (UTC): 2026-12-02T08:30:00Z
+- Last updated (UTC): 2026-12-06T12:00:00Z
 - Last verified commit: `c8bd516` plus local multilingual SEO changes
 - Mapping coverage: partial
 - Repository type: library
 
 ## Project Overview
 
-- Product purpose: Connect Laravel applications to NewTXT translation and localized page delivery.
+- Product purpose: Connect Laravel applications to TranslateSEO translation and localized page delivery.
 - Primary runtime components: service provider, HTTP client, middleware, local artifact stores, callbacks, and Artisan commands.
 - Primary technologies: PHP, Laravel, Composer, DOMDocument; Orchestra Testbench and PHPUnit for tests.
 - Primary data stores: host Laravel cache and package-owned filesystem snapshots.
@@ -51,6 +51,16 @@
 - Confidence: verified
 
 ## Feature Locator
+
+### FEAT-DOMAIN-MIGRATION: TranslateSEO migration
+
+- User-visible purpose: Release 1.18.0 changes the visible brand and service origins while keeping installed-client identifiers and credentials compatible.
+- Search aliases: TranslateSEO, rebrand, domain migration, legacy CDN, widget update
+- Key files: `src/NewtxtClient.php`, `src/NewtxtManager.php`, `config/newtxt.php`, `tests/Feature/WidgetDirectiveTest.php`.
+- Cache policy: `newtxt-laravel-v6-translateseo` invalidates legacy rendered HTML on demand; stored credentials and rows are retained.
+- Release status: Prepared locally; publish only after the new service endpoints are live. No production deployment or registry publication performed.
+- Last verified commit: `7d69e69` plus migration changes.
+
 
 ### FEAT-SEO: Multilingual Page Metadata
 

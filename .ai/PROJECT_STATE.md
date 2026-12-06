@@ -6,9 +6,13 @@
 
 ## Active Work
 
+- TranslateSEO domain/brand release 1.18.0 prepared locally. Current endpoints, visible copy and cache versions are updated; package/plugin identifiers and keys are preserved. Publish after the service cutover.
+
 - Implementation and local verification are complete; release, consumer updates and production deployment are pending.
 
 ## Recently Completed
+
+- 2026-12-06: 95 tests / 469 assertions passed; published legacy loader configuration is upgraded and custom endpoints remain unchanged.
 
 - Translated pages now advertise all configured target languages even before other variants enter the local snapshot cache.
 - Direct head children are formatted on separate indented lines; raw script text and the original body remain intact.
@@ -35,5 +39,7 @@
 - Knowledge files were bootstrapped from manifests, entry points, immediate dependencies and tests; coverage is partial.
 
 ## Last Updated
+
+- 2026-12-06: domain migration preparation, not published.
 
 - 2026-12-02T08:30:00Z; baseline `c8bd516` plus working tree changes.

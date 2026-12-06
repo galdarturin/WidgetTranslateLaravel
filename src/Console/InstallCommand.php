@@ -15,7 +15,7 @@ class InstallCommand extends Command
      */
     public function handle(): int
     {
-        $this->info('NewTXT Translate Laravel integration');
+        $this->info('TranslateSEO Translate Laravel integration');
         $this->line('');
         $this->line('1. Publish package configuration:');
         $this->line('   php artisan vendor:publish --tag=newtxt-config');
@@ -27,7 +27,7 @@ class InstallCommand extends Command
         $this->line('   NEWTXT_PRIVATE_KEY=replace-with-dashboard-private-key');
         $this->line('   NEWTXT_CALLBACK_ENABLED=false');
         $this->line('');
-        $this->line('   Languages, URL mode, rendering mode, and cache policy are read from the NewTXT dashboard.');
+        $this->line('   Languages, URL mode, rendering mode, and cache policy are read from the TranslateSEO dashboard.');
         $this->line('');
         $this->line('3. Attach middleware only to public HTML routes:');
         $this->line("   Route::middleware(['web', 'newtxt.render'])->group(function () { /* public routes */ });");
@@ -36,7 +36,7 @@ class InstallCommand extends Command
         $this->line('   @newtxtWidget()');
         $this->line('   Pass type, nonce, and data-consent-script attributes when the host uses consent-gated scripts.');
         $this->line('');
-        $this->line('5. Optional local cache tools. NewTXT still owns crawling and translation work:');
+        $this->line('5. Optional local cache tools. TranslateSEO still owns crawling and translation work:');
         $this->line('   php artisan newtxt:prewarm --language=fr --path=/');
         $this->line('   php artisan newtxt:translations-sync --language=fr --path=/');
         $this->line('');
@@ -44,7 +44,7 @@ class InstallCommand extends Command
         $this->line('   Sitemap: https://your-domain.example/translate-sitemap.xml');
         $this->line('   php artisan newtxt:sitemap-refresh --register-robots');
         $this->line('');
-        $this->line('7. Register the signed service callback URL in NewTXT:');
+        $this->line('7. Register the signed service callback URL in TranslateSEO:');
         $this->line('   https://your-domain.example/newtxt/callback');
         $this->line('');
         $this->line('8. Verify SSR readiness without displaying credentials:');

@@ -21,7 +21,7 @@ use Throwable;
 
 class NewtxtManager
 {
-    private const RENDER_POLICY_VERSION = 'newtxt-laravel-v5-runtime-rendering';
+    private const RENDER_POLICY_VERSION = 'newtxt-laravel-v6-translateseo';
 
     public function __construct(
         private readonly NewtxtClient $client,
@@ -50,6 +50,13 @@ class NewtxtManager
 
         $siteKey = ConfigCredential::value($attributes['data-site-key'] ?? $this->config->get('newtxt.public_key', ''));
         $loaderUrl = (string) $this->config->get('newtxt.widget_loader_url', '');
+        // Published application configs survive Composer updates. Upgrade only
+        // the exact managed origin; custom deployments keep their own URL.
+        $loaderUrl = preg_replace(
+            '~^https://cdn\.newtxt\.io(?=/|$)~i',
+            'https://cdn.translateseo.com',
+            $loaderUrl,
+        ) ?? $loaderUrl;
         if ($siteKey === '' || $loaderUrl === '') {
             return '';
         }
@@ -476,10 +483,10 @@ class NewtxtManager
     }
 
     /**
-     * Build a complete sitemap list with NewTXT translated entries.
+     * Build a complete sitemap list with TranslateSEO translated entries.
      *
      * The host application owns source URL discovery because it knows its
-     * routes and database records. NewTXT owns language selection, translated
+     * routes and database records. TranslateSEO owns language selection, translated
      * URL construction, and stored translated page snapshot inclusion.
      *
      * @param  list<array{loc:string,lastmod:string,changefreq:string,priority:string}>  $sourceEntries
@@ -744,7 +751,7 @@ class NewtxtManager
     }
 
     /**
-     * Return true when translated HTML can be fetched from the NewTXT API.
+     * Return true when translated HTML can be fetched from the TranslateSEO API.
      */
     public function canRenderTranslatedPages(): bool
     {
@@ -879,7 +886,7 @@ class NewtxtManager
     }
 
     /**
-     * Read and cache account-controlled site settings from the NewTXT API.
+     * Read and cache account-controlled site settings from the TranslateSEO API.
      */
     public function accountSettings(bool $forceRefresh = false): array
     {
@@ -923,7 +930,7 @@ class NewtxtManager
     }
 
     /**
-     * Remove the language prefix before asking NewTXT to render source content.
+     * Remove the language prefix before asking TranslateSEO to render source content.
      */
     public function sourcePathForTranslatedPath(string $path, string $languageCode): string
     {

@@ -15,7 +15,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'replace-with-dashboard-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -38,7 +38,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000001',
                 'languageCode' => 'fr',
                 'path' => '/about',
@@ -80,7 +80,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -113,7 +113,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -146,7 +146,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -174,7 +174,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -210,7 +210,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'html' => '<html><body>Bonjour</body></html>',
             ]),
         ]);
@@ -247,7 +247,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
                 'nodes' => [],
             ]),
         ]);
@@ -286,7 +286,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/cache/reset' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/cache/reset' => Http::response([
                 'ok' => true,
             ]),
         ]);
@@ -321,7 +321,7 @@ class ClientSignatureTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/publications*' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/publications*' => Http::response([
                 'pages' => [],
             ]),
         ]);

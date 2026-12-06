@@ -12,7 +12,7 @@ class SyncTranslationsCommand extends Command
         {--language=* : Target language code. Defaults to configured target languages.}
         {--path=* : Source page path to sync.}';
 
-    protected $description = 'Sync NewTXT page translations into local hash-addressed project artifacts.';
+    protected $description = 'Sync TranslateSEO page translations into local hash-addressed project artifacts.';
 
     /**
      * Store reusable translated fragments under the configured artifact path.
@@ -23,7 +23,7 @@ class SyncTranslationsCommand extends Command
         $paths = $this->resolvePaths();
 
         if (!$languages) {
-            $this->error('No languages were provided. Use --language or configure target languages in the NewTXT dashboard.');
+            $this->error('No languages were provided. Use --language or configure target languages in the TranslateSEO dashboard.');
             return self::FAILURE;
         }
 

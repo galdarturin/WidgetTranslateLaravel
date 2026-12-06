@@ -13,3 +13,17 @@
 - Related files: `src/NewtxtManager.php`, `src/Html/SeoMetadataInjector.php`, `tests/Feature/SeoMiddlewareIntegrationTest.php`, `tests/Unit/SeoMetadataInjectorTest.php`
 - Supersedes: none
 - Superseded by: none
+
+## DEC-20261206-001: Rebrand without changing integration identities
+
+- Status: accepted
+- Date: 2026-12-06
+- Context: The service owner requested a new domain and visible TranslateSEO name.
+- Decision: Switch service origins and visible branding, preserve package/plugin identifiers, public headers, namespaces, keys and storage identities. Advance the cache policy and publish a new package version after the new service is live.
+- Rationale: Installed sites must remain upgradeable without re-registering credentials or losing stored content.
+- Alternatives considered: Rename package and storage keys; require every site to reconnect.
+- Consequences: Old service hosts must remain available until consumers upgrade. Host CSP/configuration and provider settings require a coordinated rollout.
+- Affected modules and features: FEAT-DOMAIN-MIGRATION
+- Related files: `PROJECT_MAP.md`, `.ai/PROJECT_STATE.md`
+- Supersedes: none
+- Superseded by: none
