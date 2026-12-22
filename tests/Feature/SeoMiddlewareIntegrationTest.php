@@ -1024,12 +1024,30 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             Cache::flush();
 
+            $lock = Cache::lock('translateseo:background-refresh:' . hash('sha256', $settings['siteId']), 120);
+            $this->assertTrue($lock->get());
+            try {
+                $busy = $this->get('/fr/about');
+                $busy->assertOk();
+                $busy->assertHeader('X-TranslateSEO-Cache', 'local-hit');
+                $busy->assertSee('Local snapshot copy', false);
+                $this->assertSame(1, $renderRequests);
+            } finally {
+                $lock->release();
+            }
+
+            // A busy worker must not consume the per-page or source refresh window.
+            $manager = app(NewtxtManager::class);
+            $key = (new \ReflectionMethod($manager, 'cacheKey'))->invoke($manager, 'fr', '/about');
+            Cache::forget($key);
             $secondResponse = $this->get('/fr/about');
             $secondResponse->assertOk();
             $secondResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $secondResponse->assertSee('Local snapshot copy', false);
             $secondResponse->assertDontSee('Refreshed snapshot copy', false);
             $this->assertSame(2, $renderRequests);
+            $this->assertTrue($lock->get());
+            $lock->release();
 
             config()->set('newtxt.refresh_rendered_pages_after_local_hit', false);
 

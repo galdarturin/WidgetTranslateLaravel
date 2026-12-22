@@ -6,6 +6,7 @@ use DOMDocument;
 use DOMElement;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -227,40 +228,54 @@ class NewtxtManager
             return;
         }
 
-        if ($ttl > 0) {
-            $key = implode(':', [
-                trim((string) $this->config->get('newtxt.cache_prefix', 'newtxt:rendered-pages'), ':'),
-                'refresh',
-                sha1(implode('|', [
-                    $this->siteId() ?: $this->publicKey(),
-                    $languageCode,
-                    $urlMode,
-                    $path,
-                    $query,
-                    $this->pageHashVersion(),
-                ])),
-            ]);
+        $refresh = function () use ($languageCode, $path, $options, $urlMode, $query, $ttl): void {
+            if ($ttl > 0) {
+                $key = implode(':', [
+                    trim((string) $this->config->get('newtxt.cache_prefix', 'newtxt:rendered-pages'), ':'),
+                    'refresh',
+                    sha1(implode('|', [
+                        $this->siteId() ?: $this->publicKey(),
+                        $languageCode,
+                        $urlMode,
+                        $path,
+                        $query,
+                        $this->pageHashVersion(),
+                    ])),
+                ]);
 
-            if (!$this->cacheStore()->add($key, gmdate('c'), $ttl)) {
-                return;
-            }
-        }
-
-        $refreshSourceSnapshot = $this->claimSourceSnapshotRefresh($path, $options, $ttl);
-
-        $ran = false;
-        app()->terminating(function () use (&$ran, $languageCode, $path, $options, $urlMode, $refreshSourceSnapshot): void {
-            if ($ran) {
-                return;
+                if (!$this->cacheStore()->add($key, gmdate('c'), $ttl)) {
+                    return;
+                }
             }
 
-            $ran = true;
+            $refreshSourceSnapshot = $this->claimSourceSnapshotRefresh($path, $options, $ttl);
             $this->rememberRenderedPage($languageCode, $path, array_merge($options, [
                 'urlMode' => $urlMode,
                 'forceRefreshCache' => true,
                 'autoTranslateIfMissing' => true,
                 'refreshSourceSnapshot' => $refreshSourceSnapshot,
             ]));
+        };
+
+        $ran = false;
+        app()->terminating(function () use (&$ran, $refresh): void {
+            if ($ran) {
+                return;
+            }
+            $ran = true;
+
+            // Terminating callbacks still occupy PHP workers. Coalesce background
+            // refreshes per site without blocking requests or consuming a skipped
+            // page's refresh window. Cache misses and explicit prewarms stay independent.
+            $store = $this->cacheStore()->getStore();
+            if (!$store instanceof LockProvider) {
+                $refresh();
+                return;
+            }
+
+            $scope = hash('sha256', $this->siteId() ?: $this->publicKey());
+            $seconds = max(120, (int) $this->config->get('newtxt.request_timeout', 20) * 3);
+            $store->lock('translateseo:background-refresh:' . $scope, $seconds)->get($refresh);
         });
     }
 
