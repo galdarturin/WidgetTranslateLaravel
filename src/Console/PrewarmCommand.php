@@ -12,7 +12,9 @@ class PrewarmCommand extends Command
 {
     private const MaxSitemapBytes = 2_000_000;
 
-    protected $signature = 'newtxt:prewarm
+    protected $aliases = ['newtxt:prewarm'];
+
+    protected $signature = 'translateseo:prewarm
         {--language=* : Target language code. Defaults to configured target languages.}
         {--path=* : Source page path to prewarm.}
         {--sitemap= : Public sitemap URL to read for source paths.}

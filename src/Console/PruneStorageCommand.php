@@ -8,7 +8,9 @@ use Newtxt\Laravel\Storage\RenderedPageSnapshotStore;
 
 class PruneStorageCommand extends Command
 {
-    protected $signature = 'newtxt:storage-prune
+    protected $aliases = ['newtxt:storage-prune'];
+
+    protected $signature = 'translateseo:storage-prune
         {--older-than=30 : Minimum artifact age in days.}
         {--site= : Limit pruning to one site ID.}
         {--language=* : Limit pruning to one or more language codes.}

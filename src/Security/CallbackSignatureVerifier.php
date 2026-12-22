@@ -47,13 +47,28 @@ class CallbackSignatureVerifier
         return $this->markCallbackAsFresh($timestamp, $signature, $request->getContent());
     }
 
+    private function readHeader(Request $request, string $header, string $suffix): string
+    {
+        $names = ['X-TranslateSEO-' . $suffix, 'X-NewTXT-' . $suffix];
+        if (!in_array(strtolower($header), array_map('strtolower', $names), true)) {
+            $names = [$header];
+        }
+
+        $values = [];
+        foreach ($names as $name) {
+            $values = array_merge($values, $request->headers->all($name));
+        }
+
+        return count($values) === 1 ? (string) $values[0] : '';
+    }
+
     /**
      * Read and normalize the timestamp header.
      */
     private function timestamp(Request $request): ?string
     {
-        $header = (string) $this->config->get('newtxt.callback_timestamp_header', 'X-NewTXT-Timestamp');
-        $timestamp = trim((string) $request->headers->get($header, ''));
+        $header = (string) $this->config->get('newtxt.callback_timestamp_header', 'X-TranslateSEO-Timestamp');
+        $timestamp = trim($this->readHeader($request, $header, 'Timestamp'));
 
         return ctype_digit($timestamp) ? $timestamp : null;
     }
@@ -63,8 +78,8 @@ class CallbackSignatureVerifier
      */
     private function signature(Request $request): ?string
     {
-        $header = (string) $this->config->get('newtxt.callback_signature_header', 'X-NewTXT-Signature');
-        $signature = strtolower(trim((string) $request->headers->get($header, '')));
+        $header = (string) $this->config->get('newtxt.callback_signature_header', 'X-TranslateSEO-Signature');
+        $signature = strtolower(trim($this->readHeader($request, $header, 'Signature')));
         if (str_starts_with($signature, 'sha256=')) {
             $signature = substr($signature, 7);
         }

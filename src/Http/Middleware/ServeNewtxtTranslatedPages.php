@@ -127,13 +127,13 @@ class ServeNewtxtTranslatedPages
         $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
         $response->headers->set('Content-Language', $languageCode);
         $response->headers->set('Cache-Control', 'no-store');
-        $response->headers->set('X-NewTXT-Cache', $this->cacheHeader($rendered));
-        $response->headers->set('X-NewTXT-Translation-Status', 'ready');
+        $response->headers->set('X-TranslateSEO-Cache', $this->cacheHeader($rendered));
+        $response->headers->set('X-TranslateSEO-Translation-Status', 'ready');
         foreach (['Content-Length', 'Content-MD5', 'Digest', 'ETag', 'Last-Modified'] as $staleEntityHeader) {
             $response->headers->remove($staleEntityHeader);
         }
 
-        foreach (['pageHash' => 'X-NewTXT-Page-Hash', 'htmlHash' => 'X-NewTXT-Html-Hash'] as $key => $header) {
+        foreach (['pageHash' => 'X-TranslateSEO-Page-Hash', 'htmlHash' => 'X-TranslateSEO-Html-Hash'] as $key => $header) {
             if (isset($rendered[$key]) && is_string($rendered[$key]) && $rendered[$key] !== '') {
                 $response->headers->set($header, $rendered[$key]);
             }
@@ -321,7 +321,7 @@ class ServeNewtxtTranslatedPages
         string $languageCode,
         string $sourcePath,
     ): Response {
-        $response->headers->set('X-NewTXT-Translation-Status', 'incomplete');
+        $response->headers->set('X-TranslateSEO-Translation-Status', 'incomplete');
         $response->headers->set('X-Robots-Tag', 'noindex, follow');
         $response->headers->set('Content-Language', $this->newtxt->sourceLanguage());
 

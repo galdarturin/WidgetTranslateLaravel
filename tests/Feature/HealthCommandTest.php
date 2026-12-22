@@ -15,7 +15,7 @@ class HealthCommandTest extends TestCase
         config()->set('newtxt.public_key', 'public-health-key');
         config()->set('newtxt.api_key', 'api-health-key');
         config()->set('newtxt.private_key', 'private-health-key');
-        Route::middleware('newtxt.render')->get('/public-health-page', fn () => 'ok');
+        Route::middleware('translateseo.render')->get('/public-health-page', fn () => 'ok');
 
         Http::fake([
             'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
@@ -28,7 +28,7 @@ class HealthCommandTest extends TestCase
             ]),
         ]);
 
-        $this->assertSame(0, Artisan::call('newtxt:health', ['--json' => true]));
+        $this->assertSame(0, Artisan::call('translateseo:health', ['--json' => true]));
 
         $output = Artisan::output();
         $this->assertStringContainsString('"serverRenderingReady":true', $output);

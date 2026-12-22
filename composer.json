@@ -9,7 +9,7 @@
     "translation",
     "widget",
     "seo",
-    "newtxt"
+    "translateseo"
   ],
   "homepage": "https://github.com/galdarturin/WidgetTranslateLaravel",
   "support": {
@@ -25,7 +25,8 @@
   ],
   "autoload": {
     "psr-4": {
-      "Newtxt\\Laravel\\": "src/"
+      "Newtxt\\Laravel\\": "src/",
+      "TranslateSEO\\Laravel\\": "src/TranslateSEO/"
     }
   },
   "autoload-dev": {
@@ -39,7 +40,8 @@
         "Newtxt\\Laravel\\NewtxtServiceProvider"
       ],
       "aliases": {
-        "Newtxt": "Newtxt\\Laravel\\Facades\\Newtxt"
+        "Newtxt": "Newtxt\\Laravel\\Facades\\Newtxt",
+        "TranslateSEO": "TranslateSEO\\Laravel\\Facades\\TranslateSEO"
       }
     }
   },

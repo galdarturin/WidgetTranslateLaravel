@@ -24,10 +24,10 @@ class ClientSignatureTest extends TestCase
 
         Http::assertSent(function ($request) {
             return $request->method() === 'POST'
-                && !$request->hasHeader('X-NewTXT-Api-Key')
-                && !$request->hasHeader('X-NewTXT-Public-Key')
-                && !$request->hasHeader('X-NewTXT-Signature')
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && !$request->hasHeader('X-TranslateSEO-Api-Key')
+                && !$request->hasHeader('X-TranslateSEO-Public-Key')
+                && !$request->hasHeader('X-TranslateSEO-Signature')
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 
@@ -55,7 +55,7 @@ class ClientSignatureTest extends TestCase
         app(NewtxtClient::class)->renderPage('fr', '/about', ['urlMode' => 'path']);
 
         Http::assertSent(function ($request) {
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/render.' . $request->body(),
@@ -66,10 +66,10 @@ class ClientSignatureTest extends TestCase
                 && str_contains((string) $request->url(), '/integrations/laravel/pages/render')
                 && str_contains($request->body(), '"path":"/about"')
                 && $request->hasHeader('Content-Type', 'application/json')
-                && $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
-                && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature)
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && $request->hasHeader('X-TranslateSEO-Api-Key', 'api-key')
+                && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-key')
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature)
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 
@@ -92,7 +92,7 @@ class ClientSignatureTest extends TestCase
 
         Http::assertSent(function ($request) {
             $payload = json_decode($request->body(), true);
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/render.' . $request->body(),
@@ -102,7 +102,7 @@ class ClientSignatureTest extends TestCase
             return $request->method() === 'POST'
                 && is_array($payload)
                 && ($payload['query'] ?? null) === 'city=tbilisi&sort=price'
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature);
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature);
         });
     }
 
@@ -125,7 +125,7 @@ class ClientSignatureTest extends TestCase
 
         Http::assertSent(function ($request) {
             $payload = json_decode($request->body(), true);
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/render.' . $request->body(),
@@ -135,7 +135,7 @@ class ClientSignatureTest extends TestCase
             return $request->method() === 'POST'
                 && is_array($payload)
                 && !array_key_exists('requestTimeout', $payload)
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature);
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature);
         });
     }
 
@@ -188,7 +188,7 @@ class ClientSignatureTest extends TestCase
 
         Http::assertSent(function ($request) use ($sourceHtml) {
             $payload = json_decode($request->body(), true);
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/render.' . $request->body(),
@@ -199,7 +199,7 @@ class ClientSignatureTest extends TestCase
                 && is_array($payload)
                 && ($payload['sourceHtmlSnapshot'] ?? null) === $sourceHtml
                 && ($payload['refreshSourceSnapshot'] ?? null) === false
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature);
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature);
         });
     }
 
@@ -225,7 +225,7 @@ class ClientSignatureTest extends TestCase
 
         Http::assertSent(function ($request) {
             $payload = json_decode($request->body(), true);
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/render.' . $request->body(),
@@ -236,7 +236,7 @@ class ClientSignatureTest extends TestCase
                 && is_array($payload)
                 && ($payload['sourceSeoMetadata']['title'] ?? null) === 'Source title'
                 && ($payload['sourceSeoMetadata']['description'] ?? null) === 'Source description'
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature);
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature);
         });
     }
 
@@ -260,7 +260,7 @@ class ClientSignatureTest extends TestCase
         ]);
 
         Http::assertSent(function ($request) {
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $target = '/localization/integrations/laravel/pages/translations'
                 . '?path=%2Fabout&languageCode=fr&urlMode=path'
                 . '&autoTranslateIfMissing=1&includeHtml=1&allowPartialHtml=1';
@@ -272,10 +272,10 @@ class ClientSignatureTest extends TestCase
 
             return $request->method() === 'GET'
                 && str_contains((string) $request->url(), $target)
-                && $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
-                && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature)
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && $request->hasHeader('X-TranslateSEO-Api-Key', 'api-key')
+                && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-key')
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature)
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 
@@ -294,7 +294,7 @@ class ClientSignatureTest extends TestCase
         app(NewtxtClient::class)->resetRemotePageCache('/about', 'fr', 'path');
 
         Http::assertSent(function ($request) {
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
                 $timestamp . '.POST./localization/integrations/laravel/pages/cache/reset.' . $request->body(),
@@ -307,10 +307,10 @@ class ClientSignatureTest extends TestCase
                 && str_contains($request->body(), '"languageCode":"fr"')
                 && str_contains($request->body(), '"urlMode":"path"')
                 && $request->hasHeader('Content-Type', 'application/json')
-                && $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
-                && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature)
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && $request->hasHeader('X-TranslateSEO-Api-Key', 'api-key')
+                && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-key')
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature)
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 
@@ -329,7 +329,7 @@ class ClientSignatureTest extends TestCase
         app(NewtxtClient::class)->publishedPages('path', 250);
 
         Http::assertSent(function ($request) {
-            $timestamp = $request->header('X-NewTXT-Timestamp')[0] ?? '';
+            $timestamp = $request->header('X-TranslateSEO-Timestamp')[0] ?? '';
             $target = '/localization/integrations/laravel/pages/publications?urlMode=path&limit=250';
             $expectedSignature = 'sha256=' . hash_hmac(
                 'sha256',
@@ -339,10 +339,10 @@ class ClientSignatureTest extends TestCase
 
             return $request->method() === 'GET'
                 && str_contains((string) $request->url(), $target)
-                && $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
-                && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
-                && $request->hasHeader('X-NewTXT-Signature', $expectedSignature)
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && $request->hasHeader('X-TranslateSEO-Api-Key', 'api-key')
+                && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-key')
+                && $request->hasHeader('X-TranslateSEO-Signature', $expectedSignature)
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 }

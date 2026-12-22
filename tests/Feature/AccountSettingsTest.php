@@ -42,10 +42,10 @@ class AccountSettingsTest extends TestCase
         $this->assertSame('fr', $manager->extractLanguageFromPath('/fr/about'));
         $this->assertNull($manager->extractLanguageFromPath('/en/about'));
 
-        Http::assertSent(fn ($request) => $request->hasHeader('X-NewTXT-Api-Key', 'api-key')
-            && $request->hasHeader('X-NewTXT-Public-Key', 'public-key')
-            && $request->hasHeader('X-NewTXT-Signature')
-            && !$request->hasHeader('X-NewTXT-Private-Key'));
+        Http::assertSent(fn ($request) => $request->hasHeader('X-TranslateSEO-Api-Key', 'api-key')
+            && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-key')
+            && $request->hasHeader('X-TranslateSEO-Signature')
+            && !$request->hasHeader('X-TranslateSEO-Private-Key'));
     }
 
     public function test_client_translation_mode_disables_server_side_route_detection(): void

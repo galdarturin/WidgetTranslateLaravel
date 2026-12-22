@@ -38,6 +38,8 @@ class NewtxtServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/newtxt.php', 'newtxt');
+        $settings = array_replace((array) config('newtxt', []), (array) config('translateseo', []));
+        config(['newtxt' => $settings, 'translateseo' => $settings]);
 
         $this->app->singleton(NewtxtClient::class, function ($app) {
             return new NewtxtClient(
@@ -108,16 +110,24 @@ class NewtxtServiceProvider extends ServiceProvider
             __DIR__ . '/../config/newtxt.php' => config_path('newtxt.php'),
         ], 'newtxt-config');
 
+        $this->publishes([
+            __DIR__ . '/../config/newtxt.php' => config_path('translateseo.php'),
+        ], 'translateseo-config');
+
+        $router->aliasMiddleware('translateseo.render', ServeNewtxtTranslatedPages::class);
+        $router->aliasMiddleware('translateseo.resolve', ResolveNewtxtLanguageRoute::class);
         $router->aliasMiddleware('newtxt.render', ServeNewtxtTranslatedPages::class);
         $router->aliasMiddleware('newtxt.resolve', ResolveNewtxtLanguageRoute::class);
         $this->registerCallbackRoute($router);
         $this->registerSitemapRoute($router);
 
-        Blade::directive('newtxtWidget', function (string $expression) {
+        $widget = static function (string $expression) {
             $attributes = trim($expression) !== '' ? $expression : '[]';
 
             return "<?php echo app('" . NewtxtManager::class . "')->widgetSnippet({$attributes}); ?>";
-        });
+        };
+        Blade::directive('translateseoWidget', $widget);
+        Blade::directive('newtxtWidget', $widget);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -141,13 +151,18 @@ class NewtxtServiceProvider extends ServiceProvider
             return;
         }
 
-        $path = trim((string) config('newtxt.callback_path', '/newtxt/callback'));
-        $path = $path === '' ? 'newtxt/callback' : ltrim($path, '/');
+        $path = trim((string) config('newtxt.callback_path', '/translateseo/callback'));
+        $path = $path === '' ? 'translateseo/callback' : ltrim($path, '/');
         $middleware = array_values(array_filter((array) config('newtxt.callback_middleware', [])));
 
-        $route = $router->post($path, NewtxtCallbackController::class)->name('newtxt.callback');
-        if ($middleware !== []) {
-            $route->middleware($middleware);
+        $paths = in_array($path, ['newtxt/callback', 'translateseo/callback'], true)
+            ? ['translateseo.callback' => 'translateseo/callback', 'newtxt.callback' => 'newtxt/callback']
+            : ['newtxt.callback' => $path];
+        foreach ($paths as $name => $uri) {
+            $route = $router->post($uri, NewtxtCallbackController::class)->name($name);
+            if ($middleware !== []) {
+                $route->middleware($middleware);
+            }
         }
     }
 

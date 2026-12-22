@@ -16,12 +16,15 @@ class CallbackSignatureVerifierTest extends TestCase
         $body = json_encode(['action' => 'health.check'], JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
         $signature = hash_hmac('sha256', $timestamp . '.' . $body, 'callback-secret');
-        $request = Request::create('/newtxt/callback', 'POST', [], [], [], [], $body);
-        $request->headers->set('X-NewTXT-Timestamp', $timestamp);
-        $request->headers->set('X-NewTXT-Signature', 'sha256=' . $signature);
+        $request = Request::create('/translateseo/callback', 'POST', [], [], [], [], $body);
+        $request->headers->set('X-TranslateSEO-Timestamp', $timestamp);
+        $request->headers->set('X-TranslateSEO-Signature', 'sha256=' . $signature);
 
         $verifier = new CallbackSignatureVerifier($this->config(), $this->cache());
 
+        $request->headers->set('X-NewTXT-Timestamp', $timestamp);
+        $this->assertFalse($verifier->verify($request));
+        $request->headers->remove('X-NewTXT-Timestamp');
         $this->assertTrue($verifier->verify($request));
     }
 

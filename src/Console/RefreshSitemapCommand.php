@@ -9,7 +9,9 @@ use Throwable;
 
 class RefreshSitemapCommand extends Command
 {
-    protected $signature = 'newtxt:sitemap-refresh
+    protected $aliases = ['newtxt:sitemap-refresh'];
+
+    protected $signature = 'translateseo:sitemap-refresh
         {--register-robots : Append the public sitemap URL to public/robots.txt without replacing existing directives.}';
 
     protected $description = 'Regenerate the local translated-page sitemap and optionally register it in robots.txt.';

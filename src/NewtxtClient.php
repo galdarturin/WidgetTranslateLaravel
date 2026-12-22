@@ -224,8 +224,8 @@ class NewtxtClient
             ->retry(2, 250, throw: false);
 
         $headers = array_filter([
-            'X-NewTXT-Api-Key' => $this->apiKey,
-            'X-NewTXT-Public-Key' => $this->publicKey,
+            'X-TranslateSEO-Api-Key' => $this->apiKey,
+            'X-TranslateSEO-Public-Key' => $this->publicKey,
         ] + $headers, fn ($value) => trim((string) $value) !== '');
 
         if ($headers !== []) {
@@ -260,8 +260,8 @@ class NewtxtClient
         $signature = hash_hmac('sha256', $timestamp . '.' . strtoupper($method) . '.' . $target . '.' . $body, $this->privateKey);
 
         return [
-            'X-NewTXT-Timestamp' => $timestamp,
-            'X-NewTXT-Signature' => 'sha256=' . $signature,
+            'X-TranslateSEO-Timestamp' => $timestamp,
+            'X-TranslateSEO-Signature' => 'sha256=' . $signature,
         ];
     }
 

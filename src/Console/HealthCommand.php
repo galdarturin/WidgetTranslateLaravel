@@ -12,7 +12,9 @@ use Throwable;
 
 class HealthCommand extends Command
 {
-    protected $signature = 'newtxt:health
+    protected $aliases = ['newtxt:health'];
+
+    protected $signature = 'translateseo:health
         {--json : Output a machine-readable health report.}';
 
     protected $description = 'Check TranslateSEO server-rendering readiness without displaying credential values.';
@@ -156,8 +158,9 @@ class HealthCommand extends Command
     private function renderMiddlewareAttached(Router $router): bool
     {
         foreach ($router->getRoutes() as $route) {
-            $middleware = $route->middleware();
-            if (in_array('newtxt.render', $middleware, true)
+            $middleware = $router->gatherRouteMiddleware($route);
+            if (in_array('translateseo.render', $middleware, true)
+                || in_array('newtxt.render', $middleware, true)
                 || in_array(ServeNewtxtTranslatedPages::class, $middleware, true)) {
                 return true;
             }

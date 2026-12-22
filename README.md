@@ -6,10 +6,10 @@ The Laravel package is the server-side TranslateSEO integration path. A Laravel 
 
 - Treat the Laravel application as an unprepared host that should not build a
   separate translation subsystem.
-- Render the language switcher from Laravel with `@newtxtWidget()`.
+- Render the language switcher from Laravel with `@translateseoWidget()`.
 - Call the TranslateSEO API from the server with dashboard-issued API, public, and private keys.
 - Read languages, URL mode, rendering mode, and rendered-page cache policy from the TranslateSEO account.
-- Serve translated public HTML through `newtxt.render` middleware.
+- Serve translated public HTML through `translateseo.render` middleware.
 - Store API-rendered translated HTML in the configured Laravel cache store.
 - Store API-provided source-text hash translations under the project storage directory.
 - Store rendered page hashes and optional HTML snapshots for deterministic local invalidation.
@@ -56,14 +56,9 @@ The package preserves existing environment values and published configuration fi
 ## Install
 
 ```bash
-composer require newtxt/newtxt-translate
-php artisan vendor:publish --tag=newtxt-config
-```
-
-To target the Laravel 13-compatible v1.18 release line explicitly:
-
-```bash
-composer require newtxt/newtxt-translate:^1.18 -W
+composer config repositories.translateseo composer https://translateseo.com/packages
+composer require translateseo/laravel:^1.19
+php artisan vendor:publish --tag=translateseo-config
 ```
 
 ## Compatibility
@@ -79,58 +74,49 @@ blocks fresh resolution of their available framework releases because of
 upstream security advisories. Upgrade maintained applications to Laravel 12 or
 13 instead of disabling Composer security blocking.
 
-## Composer Distribution
+## Upgrade from the previous package
 
-`composer require newtxt/newtxt-translate` works for customer projects only after the package is available through Composer package discovery.
-
-The Composer package name is `newtxt/newtxt-translate`. Packagist package names require the `vendor/project` format, so `newtxt-translate` is used as the project segment under the `newtxt` vendor.
-
-Public release options:
-
-- Publish the package source repository as `https://github.com/galdarturin/WidgetTranslateLaravel`.
-- Submit the repository to Packagist under the `newtxt/newtxt-translate` package name.
-- Tag stable releases in the source repository, for example `v1.0.0`, so Composer can resolve installable versions.
-- Make sure the Packagist account can publish packages under the protected `newtxt` vendor name.
-
-Do not add a manual `version` field to `composer.json` for normal VCS releases. Composer reads installable versions from Git branches and tags.
-
-Changes pushed to `main` update the `dev-main` package reference after Packagist refreshes its metadata, but customer applications only receive those changes after running `composer update newtxt/newtxt-translate` and deploying the updated lock file. Stable customer installs require a semantic version tag such as `v1.0.1`, `v1.1.0`, or `v2.0.0`.
-
-Private or early-access release options:
-
-- Use Private Packagist or another authenticated Composer repository.
-- Configure the customer Laravel app with a VCS repository before running `composer require`:
+Existing installations can update through Packagist or switch to the official
+TranslateSEO Composer repository. To switch, keep your existing configuration
+and keys. Run these commands in one working tree before deployment.
 
 ```bash
-composer config repositories.newtxt vcs https://github.com/galdarturin/WidgetTranslateLaravel.git
-composer require newtxt/newtxt-translate
+composer config repositories.translateseo composer https://translateseo.com/packages
+composer remove newtxt/newtxt-translate --no-update
+composer require translateseo/laravel:^1.19
+php artisan config:clear
+php artisan translateseo:health --json
 ```
 
-Packagist API tokens are deployment credentials. Do not commit them, add them to `composer.json`, place them in this package, or expose them to customer applications. Use them only in Packagist/GitHub webhook configuration or trusted CI secrets when package updates need to be triggered automatically.
+The previous commands, middleware, Blade directive, configuration file and
+signed callback path are accepted during upgrades. Do not publish a second
+configuration over customized settings. New environment names take precedence
+in the bundled configuration. Update any application-owned environment bindings
+when you rename their variables. Review the lock file before deployment.
 
 ## Environment
 
 The API and CDN URLs are owned by the package because all customer installs use the same TranslateSEO infrastructure. Customers only need the keys generated in the TranslateSEO dashboard:
 
 ```dotenv
-NEWTXT_ENABLED=true
-NEWTXT_PUBLIC_KEY=replace-with-dashboard-public-key
-NEWTXT_API_KEY=replace-with-dashboard-api-key
-NEWTXT_PRIVATE_KEY=replace-with-dashboard-private-key
-NEWTXT_CALLBACK_ENABLED=false
-NEWTXT_ROUTE_PUBLIC_DOMAIN=www.example.com
-NEWTXT_RENDER_SOURCE_MODE=crawler
-NEWTXT_SOURCE_LANGUAGE=en
-NEWTXT_PATH_LANGUAGES=de,fr,es
+TRANSLATESEO_ENABLED=true
+TRANSLATESEO_PUBLIC_KEY=replace-with-dashboard-public-key
+TRANSLATESEO_API_KEY=replace-with-dashboard-api-key
+TRANSLATESEO_PRIVATE_KEY=replace-with-dashboard-private-key
+TRANSLATESEO_CALLBACK_ENABLED=false
+TRANSLATESEO_ROUTE_PUBLIC_DOMAIN=www.example.com
+TRANSLATESEO_RENDER_SOURCE_MODE=crawler
+TRANSLATESEO_SOURCE_LANGUAGE=en
+TRANSLATESEO_PATH_LANGUAGES=de,fr,es
 ```
 
-`NEWTXT_PUBLIC_KEY` is safe to render into the widget script tag. `NEWTXT_API_KEY`, `NEWTXT_PRIVATE_KEY`, and `NEWTXT_CALLBACK_SECRET` are server-only. The API key is sent only on signed server-side integration requests. The private key signs those requests and is never sent as a header value. Do not render server-only keys into Blade, JavaScript, logs, or cached HTML.
+`TRANSLATESEO_PUBLIC_KEY` is safe to render into the widget script tag. `TRANSLATESEO_API_KEY`, `TRANSLATESEO_PRIVATE_KEY`, and `TRANSLATESEO_CALLBACK_SECRET` are server-only. The API key is sent only on signed server-side integration requests. The private key signs those requests and is never sent as a header value. Do not render server-only keys into Blade, JavaScript, logs, or cached HTML.
 
 Template values such as `placeholder-*` or `replace-with-*` are treated as unset by the package. Applications should not add their own credential sanitizers around TranslateSEO config values.
 
 Source language, target languages, URL mode, widget rendering mode, SEO mode, and translated-page cache policy are read from the customer's TranslateSEO account. Do not duplicate those values in application `.env` files.
 
-`NEWTXT_RENDER_SOURCE_MODE` selects where translated-page source HTML comes from. Keep the default `crawler` mode for JavaScript applications whose complete DOM is produced by TranslateSEO's existing HTTP/Playwright process. Set it to `response` for server-rendered PHP/Laravel pages so `newtxt.render` submits the completed public application response and creates the translated cache without launching a separate browser-rendering process. The mode is explicit because a JavaScript application shell can be valid HTML while still missing its runtime content.
+`TRANSLATESEO_RENDER_SOURCE_MODE` selects where translated-page source HTML comes from. Keep the default `crawler` mode for JavaScript applications whose complete DOM is produced by TranslateSEO's existing HTTP/Playwright process. Set it to `response` for server-rendered PHP/Laravel pages so `translateseo.render` submits the completed public application response and creates the translated cache without launching a separate browser-rendering process. The mode is explicit because a JavaScript application shell can be valid HTML while still missing its runtime content.
 
 In `response` mode, the package masks CSP `nonce` attributes, Laravel `_token`
 form values, and `csrf-token` metadata before hashing or sending source HTML to
@@ -143,7 +129,7 @@ do not invalidate otherwise identical translated-page cache entries.
 Attach the middleware only to public cacheable HTML routes:
 
 ```php
-Route::middleware(['web', 'newtxt.render'])->group(function () {
+Route::middleware(['web', 'translateseo.render'])->group(function () {
     Route::view('/about', 'pages.about');
     Route::view('/pricing', 'pages.pricing');
 });
@@ -199,7 +185,7 @@ preserves the application response and does not send it to the translation API.
 Render the switcher from the Laravel layout:
 
 ```blade
-@newtxtWidget()
+@translateseoWidget()
 ```
 
 Hosts that activate optional scripts through a consent manager can pass the
@@ -208,7 +194,7 @@ consent attributes are applied to the form-control protection script and the
 external loader so neither script runs before activation:
 
 ```blade
-@newtxtWidget([
+@translateseoWidget([
     'type' => 'text/plain',
     'nonce' => $cspNonce,
     'data-consent-script' => true,
@@ -222,9 +208,9 @@ It also protects form controls and editable elements from automatic translation 
 ## Prewarm
 
 ```bash
-php artisan newtxt:prewarm --language=fr --path=/
-php artisan newtxt:prewarm --language=fr --sitemap=https://example.com/sitemap.xml
-php artisan newtxt:prewarm --force --refresh-source --sitemap=https://example.com/sitemap.xml
+php artisan translateseo:prewarm --language=fr --path=/
+php artisan translateseo:prewarm --language=fr --sitemap=https://example.com/sitemap.xml
+php artisan translateseo:prewarm --force --refresh-source --sitemap=https://example.com/sitemap.xml
 ```
 
 Prewarm is optional local cache hydration. It is not a crawler and it is not a
@@ -246,14 +232,14 @@ scripts.
 
 Rendered HTML is stored in the Laravel cache store and as a project-local HTML snapshot. If the Laravel cache entry is missing later, the middleware rehydrates it from `storage/app/newtxt` before making a remote render request.
 
-In `response` source mode, `newtxt.render` executes the public Laravel route first and captures its successful anonymous HTML response. The package sends that HTML through the signed server-to-server render contract, replaces only the response body with complete translated HTML, and preserves application response headers. The source response hash is stored with the translated artifact, so unchanged pages use the cached translation while source-content changes invalidate and rebuild only that page. This path does not start a browser or a second SSR process. Authenticated, non-GET, non-HTML, non-200, and excluded responses are never submitted as translation sources.
+In `response` source mode, `translateseo.render` executes the public Laravel route first and captures its successful anonymous HTML response. The package sends that HTML through the signed server-to-server render contract, replaces only the response body with complete translated HTML, and preserves application response headers. The source response hash is stored with the translated artifact, so unchanged pages use the cached translation while source-content changes invalidate and rebuild only that page. This path does not start a browser or a second SSR process. Authenticated, non-GET, non-HTML, non-200, and excluded responses are never submitted as translation sources.
 
 In the default `crawler` source mode, translated requests keep the previous behavior: the package asks TranslateSEO for HTML created from the scanner snapshot and does not execute a client-rendered application route when a ready translation is available. This preserves full Playwright-rendered DOM content for Vue, React, Inertia, and other JavaScript-driven sites instead of replacing it with an incomplete application shell.
 
 ## Health Check
 
-Run `php artisan newtxt:health` after installation or deployment. The command
-checks package enablement, credential presence, `newtxt.render` attachment,
+Run `php artisan translateseo:health` after installation or deployment. The command
+checks package enablement, credential presence, `translateseo.render` attachment,
 sitemap route registration, local storage writability, account SEO mode, target
 languages, and API reachability without printing credential values. Use
 `--json` for deployment health checks.
@@ -265,7 +251,7 @@ The hosted widget runtime keeps dynamic text translation and image text translat
 ## Hashed Translation Store
 
 ```bash
-php artisan newtxt:translations-sync --language=fr --path=/about
+php artisan translateseo:translations-sync --language=fr --path=/about
 ```
 
 The package stores reusable translated fragments by source-text hash:
@@ -277,22 +263,22 @@ storage/app/newtxt/translations/{siteId}/{languageCode}/{sourceHash}.json
 Each entry includes `sourceHash`, `translationHash`, `sourceText`, `translatedText`, node metadata, and timestamps. Application code can read these entries through the facade:
 
 ```php
-use Newtxt\Laravel\Facades\Newtxt;
+use TranslateSEO\Laravel\Facades\TranslateSEO;
 
-$entry = Newtxt::hashedTranslation('fr', 'Source text');
-Newtxt::putHashedTranslation('fr', 'Source text', 'Translated text', ['source' => 'manual']);
+$entry = TranslateSEO::hashedTranslation('fr', 'Source text');
+TranslateSEO::putHashedTranslation('fr', 'Source text', 'Translated text', ['source' => 'manual']);
 ```
 
 Manual writes are intended for controlled migrations, tests, or support tooling.
 Normal customer installations should populate this store from TranslateSEO API
-responses through `newtxt:prewarm`, `newtxt:translations-sync`, middleware
+responses through `translateseo:prewarm`, `translateseo:translations-sync`, middleware
 rendering, or signed service callbacks.
 
 When `sync_hashed_translations_on_render` is enabled, every successful remote
 translated page render also performs a best-effort node sync into this store.
 If the sync endpoint is unavailable, the translated HTML response still succeeds
-and the artifact sync can be retried later with `newtxt:translations-sync` or
-`newtxt:prewarm`.
+and the artifact sync can be retried later with `translateseo:translations-sync` or
+`translateseo:prewarm`.
 
 ## Rendered Page Snapshots
 
@@ -313,7 +299,7 @@ The package render policy is `newtxt-laravel-v6-translateseo`. It invalidates sn
 Applications provide their source sitemap entries and let the package build the translated sitemap output:
 
 ```php
-$entries = Newtxt::sitemapEntries($sourceEntries, 'https://example.com', ['urlMode' => 'path']);
+$entries = TranslateSEO::sitemapEntries($sourceEntries, 'https://example.com', ['urlMode' => 'path']);
 ```
 
 The package reads target languages from TranslateSEO account settings or local fallback config, but publishes a translated sitemap location only after either the service or the package has stored complete rendered HTML for that language and path. By default, existing ready URLs are not removed from sitemap output just because widget translation is later disabled, a target language is disabled, or a path is excluded from widget runtime. TranslateSEO dashboard users can opt in to automatic sitemap cleanup for unavailable translated pages. Explicit page-level "remove from sitemap" rules always apply. Query-string snapshots, snapshots without stored HTML, and incomplete or older-version local snapshots are excluded.
@@ -347,7 +333,7 @@ normalization, XML filtering, conditional requests, and response validators.
 Declare the sitemap from the root sitemap index or `public/robots.txt` so crawlers can discover it. The command below regenerates the XML and appends one missing `Sitemap:` directive without replacing existing robots directives:
 
 ```bash
-php artisan newtxt:sitemap-refresh --register-robots
+php artisan translateseo:sitemap-refresh --register-robots
 ```
 
 Without `--register-robots`, the command only regenerates the local XML and prints its public URL. The package does not overwrite an existing root sitemap and does not submit sites to Google Search Console because that requires property-owner authorization.
@@ -366,26 +352,26 @@ When a source page response already defines text-bearing SEO metadata, the middl
 - `<meta name="twitter:url">`
 - `<meta name="robots">`
 - Open Graph and Twitter title/description values
-- `<meta name="newtxt:table-of-contents">` from supplied table-of-contents metadata or page headings
+- `<meta name="translateseo:table-of-contents">` from supplied table-of-contents metadata or page headings
 - `<html lang="...">` and page-level JSON-LD `inLanguage`, URL, title, and description values
 
 For translated pages, the canonical URL comes from the TranslateSEO render response when available and falls back to the configured URL mode. For source pages, the canonical URL comes from `app.url` plus the source path. Only absolute `http` and `https` URLs are accepted for SEO URL tags.
 
-An indexable translated response must contain the TranslateSEO translated-render marker, complete rendered HTML, a title, description, H1, meaningful main content, a safe canonical URL, a self-referencing hreflang, and the requested document language. Explicit partial, pending, failed, or missing-target render signals are rejected. If server credentials are unavailable or the render is incomplete, middleware serves the application response with `X-Robots-Tag: noindex, follow`, `<meta name="robots" content="noindex,follow">`, no language alternates, `Content-Language` set to the source language, and `X-NewTXT-Translation-Status: incomplete`. A ready server-rendered response uses `X-NewTXT-Translation-Status: ready` and the translated `Content-Language` value.
+An indexable translated response must contain the TranslateSEO translated-render marker, complete rendered HTML, a title, description, H1, meaningful main content, a safe canonical URL, a self-referencing hreflang, and the requested document language. Explicit partial, pending, failed, or missing-target render signals are rejected. If server credentials are unavailable or the render is incomplete, middleware serves the application response with `X-Robots-Tag: noindex, follow`, `<meta name="robots" content="noindex,follow">`, no language alternates, `Content-Language` set to the source language, and `X-TranslateSEO-Translation-Status: incomplete`. A ready server-rendered response uses `X-TranslateSEO-Translation-Status: ready` and the translated `Content-Language` value.
 
-SSR rendering requires dashboard-issued `NEWTXT_API_KEY` and `NEWTXT_PRIVATE_KEY` values in addition to the public key. Placeholder credentials intentionally disable remote rendering; do not publish translated URLs until real server credentials are configured and canonical pages have been prewarmed or rendered successfully.
+SSR rendering requires dashboard-issued `TRANSLATESEO_API_KEY` and `TRANSLATESEO_PRIVATE_KEY` values in addition to the public key. Placeholder credentials intentionally disable remote rendering; do not publish translated URLs until real server credentials are configured and canonical pages have been prewarmed or rendered successfully.
 
 ## Signed Service Callback
 
 The package can expose an optional signed callback endpoint so TranslateSEO can ask the Laravel app to perform local operations after content or translation changes:
 
 ```text
-POST /newtxt/callback
-X-NewTXT-Timestamp: 1780000000
-X-NewTXT-Signature: sha256=<hmac>
+POST /translateseo/callback
+X-TranslateSEO-Timestamp: 1780000000
+X-TranslateSEO-Signature: sha256=<hmac>
 ```
 
-The HMAC is `hash_hmac('sha256', $timestamp . '.' . $rawBody, $callbackSecret)`. Requests outside `NEWTXT_CALLBACK_TOLERANCE_SECONDS` are rejected.
+The HMAC is `hash_hmac('sha256', $timestamp . '.' . $rawBody, $callbackSecret)`. Requests outside `TRANSLATESEO_CALLBACK_TOLERANCE_SECONDS` are rejected.
 
 Supported actions are controlled by `callback_allowed_actions` in the published package config:
 
@@ -411,12 +397,12 @@ Built-in actions:
 - `page.prewarm` renders and stores one translated page without returning full HTML. When a matching local snapshot already exists, it can rehydrate the Laravel cache from local storage instead of calling the remote render API.
 - `translations.sync` writes page node translations into the local hashed translation store.
 
-Leave `NEWTXT_CALLBACK_ENABLED=false` unless a strong callback secret is configured and the callback URL has been registered in TranslateSEO.
+Leave `TRANSLATESEO_CALLBACK_ENABLED=false` unless a strong callback secret is configured and the callback URL has been registered in TranslateSEO.
 
 ## Cache Clearing
 
 ```bash
-php artisan newtxt:cache-clear --language=fr --path=/about
+php artisan translateseo:cache-clear --language=fr --path=/about
 ```
 
 The package clears one local rendered HTML cache entry at a time. It also removes the matching local snapshot lookup index so stale translated HTML is not served after an explicit clear. It does not flush the whole Laravel cache store.
@@ -424,14 +410,14 @@ The package clears one local rendered HTML cache entry at a time. It also remove
 ## Developer API
 
 ```php
-use Newtxt\Laravel\Facades\Newtxt;
+use TranslateSEO\Laravel\Facades\TranslateSEO;
 
-$rendered = Newtxt::rememberRenderedPage('fr', '/about');
-$snippet = Newtxt::widgetSnippet();
-$stored = Newtxt::syncHashedTranslations('fr', '/about');
-$sitemap = Newtxt::sitemapEntries($sourceEntries, 'https://example.com', ['urlMode' => 'path']);
-$sitemapEntries = Newtxt::renderedPageSitemapEntries('https://example.com');
-$generatedSitemap = Newtxt::refreshSitemap('https://example.com');
+$rendered = TranslateSEO::rememberRenderedPage('fr', '/about');
+$snippet = TranslateSEO::widgetSnippet();
+$stored = TranslateSEO::syncHashedTranslations('fr', '/about');
+$sitemap = TranslateSEO::sitemapEntries($sourceEntries, 'https://example.com', ['urlMode' => 'path']);
+$sitemapEntries = TranslateSEO::renderedPageSitemapEntries('https://example.com');
+$generatedSitemap = TranslateSEO::refreshSitemap('https://example.com');
 ```
 
 Use direct API calls for controlled application workflows. Keep route middleware scoped to public pages for normal request handling.
@@ -451,9 +437,9 @@ The package is intended for public Composer distribution. `composer.lock`, `vend
 
 1. Confirm `composer validate --strict`, `composer run lint`, and `composer run test` pass.
 2. Push the source repository to the public package host.
-3. Submit the repository to Packagist as `newtxt/newtxt-translate`.
+3. Refresh the official Composer repository and the compatibility release on Packagist.
 4. Create a stable semantic version tag, for example `v1.0.0`.
-5. Verify a clean Laravel app can run `composer require newtxt/newtxt-translate`.
+5. Verify clean installs and upgrades from the previous package.
 
 ## License
 

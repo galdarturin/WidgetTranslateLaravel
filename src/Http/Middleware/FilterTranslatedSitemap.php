@@ -127,7 +127,7 @@ class FilterTranslatedSitemap
             'Cache-Control' => 'public, max-age=' . max(0, (int) config('newtxt.sitemap_http_cache_ttl', 300)),
             'Content-Type' => 'application/xml; charset=UTF-8',
             'X-Content-Type-Options' => 'nosniff',
-            'X-NewTXT-Sitemap-Source' => 'stored-artifact',
+            'X-TranslateSEO-Sitemap-Source' => 'stored-artifact',
         ]);
         $response->setLastModified((new DateTimeImmutable())->setTimestamp($lastModified));
 

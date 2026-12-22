@@ -1,5 +1,8 @@
 <?php
 
+$translateSeoEnv = static fn (string $key, mixed $default = null): mixed =>
+    env('TRANSLATESEO_' . $key, env('NEWTXT_' . $key, $default));
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -10,7 +13,7 @@ return [
     | middleware, Blade directive, or scheduled commands from the application.
     |
     */
-    'enabled' => env('NEWTXT_ENABLED', true),
+    'enabled' => $translateSeoEnv('ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -24,11 +27,11 @@ return [
     |
     */
     'site_id' => null,
-    'public_key' => env('NEWTXT_PUBLIC_KEY', env('NEWTXT_WIDGET_KEY')),
-    'api_key' => env('NEWTXT_API_KEY'),
-    'private_key' => env('NEWTXT_PRIVATE_KEY'),
-    'request_timeout' => env('NEWTXT_REQUEST_TIMEOUT', 20),
-    'prewarm_render_timeout' => env('NEWTXT_PREWARM_RENDER_TIMEOUT', 180),
+    'public_key' => $translateSeoEnv('PUBLIC_KEY', $translateSeoEnv('WIDGET_KEY')),
+    'api_key' => $translateSeoEnv('API_KEY'),
+    'private_key' => $translateSeoEnv('PRIVATE_KEY'),
+    'request_timeout' => $translateSeoEnv('REQUEST_TIMEOUT', 20),
+    'prewarm_render_timeout' => $translateSeoEnv('PREWARM_RENDER_TIMEOUT', 180),
 
     /*
     |--------------------------------------------------------------------------
@@ -41,7 +44,7 @@ return [
     | browser-rendering process for server-rendered PHP pages.
     |
     */
-    'render_source_mode' => env('NEWTXT_RENDER_SOURCE_MODE', 'crawler'),
+    'render_source_mode' => $translateSeoEnv('RENDER_SOURCE_MODE', 'crawler'),
 
     /*
     |--------------------------------------------------------------------------
@@ -84,7 +87,7 @@ return [
         'newtxt_language_code',
     ],
     'response_content_language_attributes' => [],
-    'route_public_domain' => env('NEWTXT_ROUTE_PUBLIC_DOMAIN', env('NEWTXT_SITE_HOST')),
+    'route_public_domain' => $translateSeoEnv('ROUTE_PUBLIC_DOMAIN', $translateSeoEnv('SITE_HOST')),
     'route_reserved_prefixes' => [
         '_debugbar',
         'admin',
@@ -92,6 +95,7 @@ return [
         'apps',
         'api',
         'broadcasting',
+        'translateseo',
         'newtxt',
         'robots.txt',
         'sanctum',
@@ -206,11 +210,11 @@ return [
     | strong shared secret is configured in the deployment secret manager.
     |
     */
-    'callback_enabled' => env('NEWTXT_CALLBACK_ENABLED', false),
-    'callback_path' => env('NEWTXT_CALLBACK_PATH', '/newtxt/callback'),
-    'callback_secret' => env('NEWTXT_CALLBACK_SECRET', env('NEWTXT_PRIVATE_KEY')),
-    'callback_signature_header' => 'X-NewTXT-Signature',
-    'callback_timestamp_header' => 'X-NewTXT-Timestamp',
+    'callback_enabled' => $translateSeoEnv('CALLBACK_ENABLED', false),
+    'callback_path' => $translateSeoEnv('CALLBACK_PATH', '/translateseo/callback'),
+    'callback_secret' => $translateSeoEnv('CALLBACK_SECRET', $translateSeoEnv('PRIVATE_KEY')),
+    'callback_signature_header' => 'X-TranslateSEO-Signature',
+    'callback_timestamp_header' => 'X-TranslateSEO-Timestamp',
     'callback_tolerance_seconds' => 300,
     'callback_replay_protection' => true,
     'callback_replay_cache_prefix' => 'newtxt:callback-replay',
@@ -250,9 +254,9 @@ return [
     | and target languages from the customer's TranslateSEO account settings.
     |
     */
-    'source_language' => env('NEWTXT_SOURCE_LANGUAGE', 'en'),
+    'source_language' => $translateSeoEnv('SOURCE_LANGUAGE', 'en'),
     'target_languages' => array_values(array_filter(array_map(
         static fn (string $language): string => strtolower(trim($language)),
-        explode(',', (string) env('NEWTXT_PATH_LANGUAGES', '')),
+        explode(',', (string) $translateSeoEnv('PATH_LANGUAGES', '')),
     ))),
 ];

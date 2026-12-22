@@ -8,7 +8,9 @@ use Throwable;
 
 class ClearCacheCommand extends Command
 {
-    protected $signature = 'newtxt:cache-clear {--language= : Target language code} {--path= : Source page path}';
+    protected $aliases = ['newtxt:cache-clear'];
+
+    protected $signature = 'translateseo:cache-clear {--language= : Target language code} {--path= : Source page path}';
 
     protected $description = 'Clear one local translated HTML cache entry.';
 

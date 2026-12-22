@@ -8,7 +8,9 @@ use Throwable;
 
 class SyncTranslationsCommand extends Command
 {
-    protected $signature = 'newtxt:translations-sync
+    protected $aliases = ['newtxt:translations-sync'];
+
+    protected $signature = 'translateseo:translations-sync
         {--language=* : Target language code. Defaults to configured target languages.}
         {--path=* : Source page path to sync.}';
 

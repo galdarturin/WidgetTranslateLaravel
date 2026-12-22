@@ -49,7 +49,7 @@ class TranslatedSitemapMiddlewareTest extends TestCase
         $xml = (string) $response->getContent();
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('stored-artifact', $response->headers->get('X-NewTXT-Sitemap-Source'));
+        $this->assertSame('stored-artifact', $response->headers->get('X-TranslateSEO-Sitemap-Source'));
         $this->assertStringContainsString('https://example.test/fr/about', $xml);
         $this->assertStringContainsString('https://fr.example.test/about', $xml);
         $this->assertStringNotContainsString('/private/account', $xml);

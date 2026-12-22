@@ -35,8 +35,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/about');
 
         $response->assertOk();
-        $response->assertHeaderMissing('X-NewTXT-Cache');
-        $response->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+        $response->assertHeaderMissing('X-TranslateSEO-Cache');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
         $response->assertHeader('X-Robots-Tag', 'noindex, follow');
         $response->assertHeader('Content-Language', 'en');
         $response->assertSee('Source only', false);
@@ -66,7 +66,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/about');
 
         $response->assertOk();
-        $response->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
         $response->assertHeader('X-Robots-Tag', 'noindex, follow');
         $response->assertSee('<meta name="robots" content="noindex,follow">', false);
 
@@ -352,7 +352,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/about');
 
         $response->assertOk();
-        $response->assertHeader('X-NewTXT-Translation-Status', 'ready');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'ready');
         $response->assertHeader('Content-Language', 'fr');
         $response->assertSee('Bonjour', false);
         $response->assertDontSee('Source', false);
@@ -382,10 +382,10 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 && $payload['urlMode'] === 'path'
                 && str_contains((string) ($payload['sourceHtmlSnapshot'] ?? ''), 'Source overview')
                 && ($payload['refreshSourceSnapshot'] ?? null) === false
-                && $request->hasHeader('X-NewTXT-Api-Key', 'api-site-key')
-                && $request->hasHeader('X-NewTXT-Public-Key', 'public-site-key')
-                && $request->hasHeader('X-NewTXT-Signature')
-                && !$request->hasHeader('X-NewTXT-Private-Key');
+                && $request->hasHeader('X-TranslateSEO-Api-Key', 'api-site-key')
+                && $request->hasHeader('X-TranslateSEO-Public-Key', 'public-site-key')
+                && $request->hasHeader('X-TranslateSEO-Signature')
+                && !$request->hasHeader('X-TranslateSEO-Private-Key');
         });
     }
 
@@ -469,7 +469,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $secondResponse = $this->get('/fr/recipes');
             $secondResponse->assertOk();
-            $secondResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $secondResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $secondResponse->assertSee('Premier catalogue traduit', false);
             $this->assertSame(2, $routeRenders);
             $this->assertSame(1, $renderRequests);
@@ -520,7 +520,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Content-Language', 'fr');
         $response->assertHeader('ETag', '"application-owned"');
-        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertHeaderMissing('X-TranslateSEO-Translation-Status');
         $response->assertSee('Contenu francais original', false);
 
         Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
@@ -551,7 +551,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('Content-Language', 'fr');
-        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertHeaderMissing('X-TranslateSEO-Translation-Status');
         $response->assertSee('Contenu francais original', false);
 
         Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), '/pages/render'));
@@ -638,7 +638,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
             $responseVersion = 'two';
             $second = $this->get('/fr/recipes');
             $second->assertOk();
-            $second->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $second->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $second->assertSee('nonce="nonce-two"', false);
             $second->assertSee('content="meta-two"', false);
             $second->assertSee('value="token-two"', false);
@@ -673,7 +673,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeaderMissing('Content-Language');
-        $response->assertHeaderMissing('X-NewTXT-Translation-Status');
+        $response->assertHeaderMissing('X-TranslateSEO-Translation-Status');
         $response->assertSee('Private panel page', false);
 
         Http::assertNothingSent();
@@ -730,7 +730,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/application');
 
         $response->assertOk();
-        $response->assertHeader('X-NewTXT-Translation-Status', 'ready');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'ready');
         $response->assertSee('Contenu rendu par navigateur', false);
         $response->assertDontSee('Application shell', false);
         $this->assertSame(0, $routeRenders);
@@ -805,7 +805,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/about');
 
         $response->assertOk();
-        $response->assertHeader('X-NewTXT-Translation-Status', 'ready');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'ready');
         $response->assertSee('<title>Titre source</title>', false);
         $response->assertSee('name="description" content="Description source"', false);
         $response->assertSee('name="keywords" content="source, referencement"', false);
@@ -871,14 +871,14 @@ class SeoMiddlewareIntegrationTest extends TestCase
         $response = $this->get('/fr/about');
 
         $response->assertOk();
-        $response->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+        $response->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
         $response->assertHeader('X-Robots-Tag', 'noindex, follow');
         $response->assertSee('Source content remains visible.', false);
         $response->assertDontSee('Incomplete localized content.', false);
         $response->assertSee('<meta name="robots" content="noindex,follow">', false);
 
         $secondResponse = $this->get('/fr/about');
-        $secondResponse->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+        $secondResponse->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
         $this->assertSame(2, $renderRequests);
     }
 
@@ -958,7 +958,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $secondResponse = $this->get('/fr/about?utm=campaign');
             $secondResponse->assertOk();
-            $secondResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $secondResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $secondResponse->assertSee('Bonjour from local snapshot', false);
             $secondResponse->assertDontSee('Unexpected remote render', false);
             $this->assertSame(1, $renderRequests);
@@ -1026,7 +1026,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $secondResponse = $this->get('/fr/about');
             $secondResponse->assertOk();
-            $secondResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $secondResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $secondResponse->assertSee('Local snapshot copy', false);
             $secondResponse->assertDontSee('Refreshed snapshot copy', false);
             $this->assertSame(2, $renderRequests);
@@ -1035,7 +1035,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $thirdResponse = $this->get('/fr/about');
             $thirdResponse->assertOk();
-            $thirdResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $thirdResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $thirdResponse->assertSee('Refreshed snapshot copy', false);
             $thirdResponse->assertDontSee('Local snapshot copy', false);
             $this->assertSame(2, $renderRequests);
@@ -1113,7 +1113,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $secondTranslatedResponse = $this->get('/fr/about');
             $secondTranslatedResponse->assertOk();
-            $secondTranslatedResponse->assertHeader('X-NewTXT-Cache', 'remote-miss');
+            $secondTranslatedResponse->assertHeader('X-TranslateSEO-Cache', 'remote-miss');
             $secondTranslatedResponse->assertHeader('Cache-Control', 'no-store, private');
             $secondTranslatedResponse->assertSee('Translated asset app-b', false);
             $secondTranslatedResponse->assertDontSee('Translated asset app-a', false);
@@ -1123,8 +1123,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $fallbackResponse = $this->get('/fr/about');
             $fallbackResponse->assertOk();
-            $fallbackResponse->assertHeaderMissing('X-NewTXT-Cache');
-            $fallbackResponse->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+            $fallbackResponse->assertHeaderMissing('X-TranslateSEO-Cache');
+            $fallbackResponse->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
             $fallbackResponse->assertSee('/build/app-c.css', false);
             $fallbackResponse->assertDontSee('Translated asset app-b', false);
 
@@ -1177,8 +1177,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
             $response = $this->get('/fr/vehicles?city=tbilisi');
 
             $response->assertOk();
-            $response->assertHeaderMissing('X-NewTXT-Cache');
-            $response->assertHeader('X-NewTXT-Translation-Status', 'incomplete');
+            $response->assertHeaderMissing('X-TranslateSEO-Cache');
+            $response->assertHeader('X-TranslateSEO-Translation-Status', 'incomplete');
             $response->assertSee('Source query fallback', false);
             $response->assertDontSee('Unexpected translated query page', false);
             $this->assertSame(0, $renderRequests);
@@ -1250,7 +1250,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
             $secondResponse = $this->get('/fr/about');
             $secondResponse->assertOk();
-            $secondResponse->assertHeader('X-NewTXT-Cache', 'local-hit');
+            $secondResponse->assertHeader('X-TranslateSEO-Cache', 'local-hit');
             $secondResponse->assertSee('Frozen snapshot copy', false);
             $this->assertSame(1, $renderRequests);
         } finally {
@@ -1314,7 +1314,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
             $response = $this->get('/fr/about');
 
             $response->assertOk();
-            $response->assertHeader('X-NewTXT-Cache', 'remote-miss');
+            $response->assertHeader('X-TranslateSEO-Cache', 'remote-miss');
             $response->assertSee('Bonjour rewritten page', false);
             $response->assertDontSee('Source rewritten page', false);
 
