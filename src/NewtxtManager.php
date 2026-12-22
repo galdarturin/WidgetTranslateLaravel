@@ -570,7 +570,7 @@ class NewtxtManager
         }
 
         $entries = [];
-        foreach ($this->snapshots->allForSitemap($siteId, $languageFilter) as $snapshot) {
+        foreach ($this->snapshots->allForSitemap($siteId, $languageFilter, $this->pageHashVersion()) as $snapshot) {
             if (
                 ($snapshot['translationReady'] ?? false) !== true
                 || (string) ($snapshot['pageHashVersion'] ?? '') !== $this->pageHashVersion()

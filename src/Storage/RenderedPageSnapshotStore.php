@@ -199,7 +199,7 @@ class RenderedPageSnapshotStore
      * @param  list<string>|null  $languageCodes
      * @return list<array<string,mixed>>
      */
-    public function allForSitemap(?string $siteId = null, ?array $languageCodes = null): array
+    public function allForSitemap(?string $siteId = null, ?array $languageCodes = null, ?string $version = null): array
     {
         $basePath = $this->basePath() . '/pages';
         if (!$this->files->isDirectory($basePath)) {
@@ -219,13 +219,18 @@ class RenderedPageSnapshotStore
                     continue;
                 }
 
-                foreach ($this->files->files($languageDirectory) as $file) {
-                    if (strtolower($file->getExtension()) !== 'json') {
+                // Old HTML revisions can greatly outnumber active requests.
+                foreach ($this->indexedPageHashes($languageDirectory, $version) as $hash => $_) {
+                    $metadataPath = $languageDirectory . '/' . $hash . '.json';
+                    if (is_link($metadataPath)) {
                         continue;
                     }
-
-                    $metadata = $this->readJson($file->getPathname());
-                    if (!$this->isSitemapSnapshot($metadata, $languageDirectory)) {
+                    $metadata = $this->readJson($metadataPath);
+                    if (($version !== null && ($metadata['pageHashVersion'] ?? null) !== $version)
+                        || ($metadata['pageHash'] ?? null) !== (string) $hash
+                        || ($metadata['htmlPath'] ?? null) !== $hash . '.html'
+                        || is_link($languageDirectory . '/' . $hash . '.html')
+                        || !$this->isSitemapSnapshot($metadata, $languageDirectory)) {
                         continue;
                     }
 
@@ -362,7 +367,7 @@ class RenderedPageSnapshotStore
     /**
      * Return page hashes currently referenced by request indexes.
      */
-    private function indexedPageHashes(string $languageDirectory): array
+    private function indexedPageHashes(string $languageDirectory, ?string $version = null): array
     {
         $indexDirectory = $languageDirectory . '/indexes';
         if (!$this->files->isDirectory($indexDirectory)) {
@@ -370,12 +375,16 @@ class RenderedPageSnapshotStore
         }
 
         $hashes = [];
-        foreach ($this->files->files($indexDirectory) as $file) {
-            if (strtolower($file->getExtension()) !== 'json') {
+        foreach (new \FilesystemIterator($indexDirectory) as $file) {
+            if ($file->isLink() || !$file->isFile() || strtolower($file->getExtension()) !== 'json') {
                 continue;
             }
 
-            $pageHash = $this->sanitizePathPart((string) (($this->readJson($file->getPathname()) ?? [])['pageHash'] ?? ''));
+            $index = $this->readJson($file->getPathname());
+            if ($version !== null && ($index['pageHashVersion'] ?? null) !== $version) {
+                continue;
+            }
+            $pageHash = $this->sanitizePathPart((string) ($index['pageHash'] ?? ''));
             if ($pageHash !== 'unknown') {
                 $hashes[$pageHash] = true;
             }
