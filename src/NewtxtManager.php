@@ -157,6 +157,7 @@ class NewtxtManager
         $store = $this->cacheStore();
         $cached = $store->get($cacheKey);
         if (is_array($cached) && $this->isRenderedPageReady($cached, $languageCode)) {
+            $cached = $this->upgradeCachedLoader($cached, $languageCode, $path, $options);
             if (
                 $this->renderedAssetsMatchRecordedSource($cached, $path, $options)
                 && $this->renderedSourceMatches($cached, $options)
@@ -951,6 +952,45 @@ class NewtxtManager
     }
 
     /**
+     * Upgrade only the managed script source in previously rendered documents.
+     * Keep custom hosts, unrelated attributes and the original query string.
+     */
+    private function upgradeLoaderHtml(string $html): string
+    {
+        if (stripos($html, 'cdn.newtxt.io') === false) {
+            return $html;
+        }
+
+        return preg_replace(
+            '~(<script\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\s+src\s*=\s*["\'])https://cdn\.newtxt\.io(?=/widget/v1/loader\.js[?#"\'])~i',
+            '$1https://cdn.translateseo.com',
+            $html,
+        ) ?? $html;
+    }
+
+    private function upgradeCachedLoader(array $page, string $languageCode, string $path, array $options): array
+    {
+        $html = $this->upgradeLoaderHtml($page['html']);
+        if ($html === $page['html']) {
+            return $page;
+        }
+
+        $page['html'] = $html;
+        $page['assetHash'] = $this->hasher->assetHash($html);
+        $page['htmlHash'] = $this->hasher->htmlHash($html);
+        $page['pageHash'] = $this->hasher->pageHash(
+            (string) ($page['siteId'] ?? $this->siteId()),
+            $languageCode,
+            (string) ($options['urlMode'] ?? $page['urlMode'] ?? $this->urlMode()),
+            $path,
+            $html,
+            $this->pageHashVersion(),
+        );
+
+        return $page;
+    }
+
+    /**
      * Add local SEO metadata, page hashes, and optional project artifacts.
      */
     private function prepareRenderedPage(array $rendered, string $languageCode, string $path, array $options): array
@@ -959,6 +999,7 @@ class NewtxtManager
             return $rendered;
         }
 
+        $rendered['html'] = $this->upgradeLoaderHtml($rendered['html']);
         $siteId = trim((string) ($rendered['siteId'] ?? $this->siteId()));
         if ($siteId === '') {
             return $rendered;
@@ -1728,7 +1769,7 @@ class NewtxtManager
             );
 
             return is_array($snapshot) && $this->isRenderedPageReady($snapshot, $languageCode)
-                ? $snapshot
+                ? $this->upgradeCachedLoader($snapshot, $languageCode, $path, $options)
                 : null;
         } catch (Throwable) {
             return null;

@@ -1341,6 +1341,86 @@ class SeoMiddlewareIntegrationTest extends TestCase
         }
     }
 
+    public function test_legacy_loader_is_upgraded_on_api_disk_and_cache_reads(): void
+    {
+        $storagePath = sys_get_temp_dir() . '/translateseo-loader-' . bin2hex(random_bytes(6));
+        $settings = [
+            'siteId' => '00000000-0000-0000-0000-000000000020',
+            'publicKey' => 'public-site-key',
+            'sourceLanguage' => 'en',
+            'defaultUrlMode' => 'path',
+            'navigationMode' => 'redirect',
+            'translationMode' => 'seo',
+            'cacheTranslatedPages' => true,
+            'injectSeoMetadata' => true,
+            'seoRobots' => 'index,follow',
+            'targetLanguages' => [
+                ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
+                ['languageCode' => 'de', 'displayName' => 'German', 'isDefault' => false, 'isActive' => false],
+            ],
+        ];
+
+        config()->set('app.url', 'https://example.test');
+        config()->set('newtxt.storage_path', $storagePath);
+        config()->set('newtxt.public_key', 'public-site-key');
+        config()->set('newtxt.private_key', 'private-site-key');
+        config()->set('newtxt.api_key', 'api-site-key');
+        config()->set('newtxt.account_settings_cache_ttl', 0);
+        config()->set('newtxt.cache_ttl', 86400);
+
+        try {
+            $old = 'https://cdn.newtxt.io/widget/v1/loader.js';
+            $new = 'https://cdn.translateseo.com/widget/v1/loader.js';
+            $scripts = '<script defer data-src="'.$old.'" src="'.$old.'?v=1"></script>'
+                .'<script src="https://cdn.newtxt.io.example.test/widget/v1/loader.js"></script>'
+                .'<script src="'.$old.'.custom"></script>';
+            Http::fake([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+                    'siteId' => '00000000-0000-0000-0000-000000000020',
+                    'languageCode' => 'fr',
+                    'path' => '/about',
+                    'urlMode' => 'path',
+                    'translatedUrl' => 'https://example.test/fr/about',
+                    'fromCache' => false,
+                    'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Bonjour</title></head><body><main><h1>Bonjour translated page</h1></main>'.$scripts.'</body></html>',
+                ]),
+            ]);
+
+            $rendered = app(NewtxtManager::class)->rememberRenderedPage('fr', '/about');
+            $this->assertIsArray($rendered);
+
+            $this->assertStringContainsString('src="'.$new.'?v=1"', $rendered['html']);
+            $this->assertStringContainsString('data-src="'.$old.'"', $rendered['html']);
+            $this->assertStringContainsString('src="https://cdn.newtxt.io.example.test/', $rendered['html']);
+            $this->assertStringContainsString('src="'.$old.'.custom"', $rendered['html']);
+
+            $legacy = array_merge($rendered, [
+                'siteId' => $settings['siteId'],
+                'html' => str_replace($new, $old, $rendered['html']),
+                'htmlHash' => 'stale',
+                'pageHash' => 'stale',
+                'assetHash' => 'stale',
+            ]);
+            app(RenderedPageSnapshotStore::class)->put($legacy, true);
+            $manager = app(NewtxtManager::class);
+            $key = (new \ReflectionMethod($manager, 'cacheKey'))->invoke($manager, 'fr', '/about');
+            foreach (['laravel-cache', 'local-snapshot'] as $source) {
+                Cache::put($key, $legacy, 60);
+                if ($source === 'local-snapshot') {
+                    Cache::forget($key);
+                }
+                $page = $manager->rememberRenderedPage('fr', '/about');
+                $this->assertSame($source, $page['cacheSource']);
+                foreach (['html', 'htmlHash', 'pageHash', 'assetHash'] as $field) {
+                    $this->assertSame($rendered[$field], $page[$field]);
+                }
+            }
+        } finally {
+            (new Filesystem())->deleteDirectory($storagePath);
+        }
+    }
+
     public function test_rendered_page_sitemap_entries_include_stored_translated_snapshots(): void
     {
         $storagePath = sys_get_temp_dir() . '/newtxt-laravel-sitemap-' . bin2hex(random_bytes(6));
