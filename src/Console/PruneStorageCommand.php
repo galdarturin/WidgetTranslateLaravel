@@ -14,7 +14,7 @@ class PruneStorageCommand extends Command
         {--language=* : Limit pruning to one or more language codes.}
         {--delete : Delete stale artifacts. Without this flag the command only reports.}';
 
-    protected $description = 'Report or delete stale NewTXT local storage artifacts.';
+    protected $description = 'Report or delete stale TranslateSEO local storage artifacts.';
 
     public function handle(RenderedPageSnapshotStore $snapshots, HashedTranslationStore $translations): int
     {

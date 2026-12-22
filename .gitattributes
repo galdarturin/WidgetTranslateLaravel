@@ -3,3 +3,13 @@
 /phpunit.xml.dist export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
+/.ai export-ignore
+/.ai.* export-ignore
+/.codex export-ignore
+/.graphify* export-ignore
+/graphify-out export-ignore
+/AGENTS.md export-ignore
+/PROJECT_MAP.md export-ignore
+/doc export-ignore
+/docs export-ignore
+/documentation export-ignore

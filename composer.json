@@ -1,6 +1,6 @@
 {
   "name": "newtxt/newtxt-translate",
-  "description": "Laravel integration package for NewTXT Translate widget rendering, server-side localization, translated HTML cache, and prewarm workflows.",
+  "description": "Laravel integration package for TranslateSEO Translate widget rendering, server-side localization, translated HTML cache, and prewarm workflows.",
   "type": "library",
   "license": "MIT",
   "keywords": [
@@ -18,8 +18,8 @@
   },
   "authors": [
     {
-      "name": "NewTXT",
-      "homepage": "https://newtxt.io",
+      "name": "TranslateSEO",
+      "homepage": "https://translateseo.com",
       "role": "Developer"
     }
   ],

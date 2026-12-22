@@ -7,6 +7,27 @@ use Newtxt\Laravel\Tests\TestCase;
 
 class WidgetDirectiveTest extends TestCase
 {
+    public function test_published_legacy_loader_config_is_upgraded_without_losing_query(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', 'public-widget-key');
+        config()->set('newtxt.widget_loader_url', 'https://cdn.newtxt.io/widget/v1/loader.js?v=existing');
+
+        $html = Blade::render('@newtxtWidget()');
+
+        $this->assertStringContainsString('src="https://cdn.translateseo.com/widget/v1/loader.js?v=existing"', $html);
+        $this->assertStringNotContainsString('cdn.newtxt.io', $html);
+    }
+
+    public function test_similar_custom_loader_host_is_preserved(): void
+    {
+        config()->set('newtxt.enabled', true);
+        config()->set('newtxt.public_key', 'public-widget-key');
+        config()->set('newtxt.widget_loader_url', 'https://cdn.newtxt.io.example.test/widget.js');
+
+        $this->assertStringContainsString('src="https://cdn.newtxt.io.example.test/widget.js"', Blade::render('@newtxtWidget()'));
+    }
+
     public function test_blade_directive_renders_configured_widget_script(): void
     {
         config()->set('newtxt.enabled', true);

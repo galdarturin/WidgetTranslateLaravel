@@ -5,3 +5,25 @@
 /.idea/
 /.vscode/
 .DS_Store
+
+# Local project knowledge and agent output
+.ai
+.ai.*
+*.ai
+doc/
+docs/
+documentation/
+.graphify
+.graphify-cache/
+graphify-out/
+*.md
+*.markdown
+*.mdx
+*.rst
+*.adoc
+*.doc
+*.docx
+!/README.md
+.graphifyignore
+.codex/
+AGENTS.md

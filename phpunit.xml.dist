@@ -5,7 +5,7 @@
          colors="true"
          cacheDirectory=".phpunit.cache">
     <testsuites>
-        <testsuite name="NewTXT Laravel Test Suite">
+        <testsuite name="TranslateSEO Laravel Test Suite">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

@@ -8,7 +8,7 @@ use Newtxt\Laravel\Support\ConfigCredential;
 
 class NewtxtClient
 {
-    private const ApiBaseUrl = 'https://api-v1.newtxt.io/api/v1';
+    private const ApiBaseUrl = 'https://api-v1.translateseo.com/api/v1';
 
     private const MaxSourceHtmlSnapshotBytes = 2_000_000;
 
@@ -54,7 +54,7 @@ class NewtxtClient
     }
 
     /**
-     * Render a translated page through the authenticated NewTXT API.
+     * Render a translated page through the authenticated TranslateSEO API.
      *
      * Dashboard-issued keys are applied only on the server-side HTTP request. The
      * returned HTML can be cached locally by NewtxtManager before it is sent to
@@ -135,7 +135,7 @@ class NewtxtClient
     }
 
     /**
-     * Reset NewTXT's remote rendered page cache for a page or language.
+     * Reset TranslateSEO's remote rendered page cache for a page or language.
      *
      * Local Laravel cache is cleared separately by NewtxtManager because the
      * local cache key includes package-specific scope and URL-mode fields.

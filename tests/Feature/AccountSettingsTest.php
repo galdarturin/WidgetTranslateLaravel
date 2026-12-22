@@ -16,7 +16,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000001',
                 'publicKey' => 'public-key',
                 'sourceLanguage' => 'en',
@@ -55,7 +55,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'site-2-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000002',
                 'publicKey' => 'site-2-public-key',
                 'sourceLanguage' => 'en',
@@ -86,7 +86,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'site-images-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000020',
                 'publicKey' => 'site-images-public-key',
                 'sourceLanguage' => 'en',
@@ -117,7 +117,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'site-rules-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000010',
                 'publicKey' => 'site-rules-public-key',
                 'sourceLanguage' => 'en',
@@ -170,7 +170,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'site-runtime-exclusions-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000011',
                 'publicKey' => 'site-runtime-exclusions-public-key',
                 'sourceLanguage' => 'en',
@@ -211,7 +211,7 @@ class AccountSettingsTest extends TestCase
         config()->set('newtxt.api_key', 'site-3-api-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000003',
                 'publicKey' => 'site-3-public-key',
                 'sourceLanguage' => 'en',

@@ -14,7 +14,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | NewTXT Site Identity
+    | TranslateSEO Site Identity
     |--------------------------------------------------------------------------
     |
     | Values in this section are created in the customer dashboard. The public
@@ -35,7 +35,7 @@ return [
     | Source HTML Strategy
     |--------------------------------------------------------------------------
     |
-    | The crawler mode preserves NewTXT's HTTP/Playwright source snapshots and
+    | The crawler mode preserves TranslateSEO's HTTP/Playwright source snapshots and
     | is required for client-rendered JavaScript applications. The response
     | mode submits the completed public Laravel response and avoids a separate
     | browser-rendering process for server-rendered PHP pages.
@@ -45,15 +45,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | NewTXT API
+    | TranslateSEO API
     |--------------------------------------------------------------------------
     |
     | These URLs are owned by the package because every customer installation
-    | talks to the same NewTXT API and CDN. Override them only in tests or
+    | talks to the same TranslateSEO API and CDN. Override them only in tests or
     | private deployments by publishing this config file.
     |
     */
-    'widget_loader_url' => 'https://cdn.newtxt.io/widget/v1/loader.js',
+    'widget_loader_url' => 'https://cdn.translateseo.com/widget/v1/loader.js',
 
     /*
     |--------------------------------------------------------------------------
@@ -61,7 +61,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Languages, URL mode, rendered-page cache policy, and related product
-    | behavior are read from the customer's NewTXT account by site keys.
+    | behavior are read from the customer's TranslateSEO account by site keys.
     |
     */
     'account_settings_cache_ttl' => 300,
@@ -153,7 +153,7 @@ return [
     'sync_hashed_translations_on_render' => true,
     'sync_hashed_translations_after_response' => true,
     'sync_hashed_translations_on_prewarm' => true,
-    'page_hash_version' => 'newtxt-laravel-v5-runtime-rendering',
+    'page_hash_version' => 'newtxt-laravel-v6-translateseo',
     'require_translated_render_marker' => true,
 
     /*
@@ -186,7 +186,7 @@ return [
     | SEO Metadata Injection
     |--------------------------------------------------------------------------
     |
-    | Rendered translated HTML returned by NewTXT is already SEO-aware. The
+    | Rendered translated HTML returned by TranslateSEO is already SEO-aware. The
     | Laravel package still performs a local pass so canonical, Open Graph, and
     | robots tags remain present when cached or stored inside the project.
     |
@@ -201,7 +201,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | The callback route is an optional server-to-server control channel used by
-    | NewTXT to ask the Laravel app to clear local cache, prewarm rendered
+    | TranslateSEO to ask the Laravel app to clear local cache, prewarm rendered
     | pages, or sync local translation artifacts. Keep it disabled unless a
     | strong shared secret is configured in the deployment secret manager.
     |
@@ -247,7 +247,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | These values are local fallbacks only. Normal installations read source
-    | and target languages from the customer's NewTXT account settings.
+    | and target languages from the customer's TranslateSEO account settings.
     |
     */
     'source_language' => env('NEWTXT_SOURCE_LANGUAGE', 'en'),

@@ -116,7 +116,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                     'siteId' => $siteId,
                     'publicKey' => 'public-site-key',
                     'sourceLanguage' => 'en',
@@ -143,7 +143,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-about',
-                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v6-translateseo',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr" lang="fr"><head><title>Bonjour</title><meta name="description" content="Bonjour description"><link rel="canonical" href="https://example.test/fr/about"><link rel="alternate" href="https://example.test/fr/about" hreflang="fr"></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -182,7 +182,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                     'siteId' => $siteId,
                     'publicKey' => 'public-site-key',
                     'sourceLanguage' => 'en',
@@ -210,7 +210,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-about',
-                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v6-translateseo',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr" lang="fr"><head><title>Bonjour</title><meta name="description" content="Bonjour description"><link rel="canonical" href="https://example.test/fr/about"><link rel="alternate" href="https://example.test/fr/about" hreflang="fr"></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -252,7 +252,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'urlMode' => 'path',
                 'query' => '',
                 'pageHash' => 'ready-fr-without-html',
-                'pageHashVersion' => 'newtxt-laravel-v5-runtime-rendering',
+                'pageHashVersion' => 'newtxt-laravel-v6-translateseo',
                 'translationReady' => true,
                 'htmlHash' => 'ready-html-hash',
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Bonjour</title></head><body><main><h1>Bonjour</h1><p>Bonjour translated page.</p></main></body></html>',
@@ -283,7 +283,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         });
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000000',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -304,7 +304,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'de', 'displayName' => 'German', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000000',
                 'languageCode' => 'fr',
                 'path' => '/about',
@@ -330,7 +330,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         })->where('path', '.*');
 
         $widget = Blade::render('@newtxtWidget()');
-        $this->assertStringContainsString('src="https://cdn.newtxt.io/widget/v1/loader.js"', $widget);
+        $this->assertStringContainsString('src="https://cdn.translateseo.com/widget/v1/loader.js"', $widget);
         $this->assertStringContainsString('data-site-key="public-site-key"', $widget);
         $this->assertStringNotContainsString('private-site-key', $widget);
         $this->assertStringNotContainsString('api-site-key', $widget);
@@ -422,7 +422,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                     'siteId' => '00000000-0000-0000-0000-000000000060',
                     'publicKey' => 'public-site-key',
                     'sourceLanguage' => 'en',
@@ -433,7 +433,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                         ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                     ],
                 ]),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests) {
                     $renderRequests++;
                     $payload = json_decode($request->body(), true);
                     $sourceHtml = (string) ($payload['sourceHtmlSnapshot'] ?? '');
@@ -589,7 +589,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                     'siteId' => '00000000-0000-0000-0000-000000000062',
                     'publicKey' => 'public-site-key',
                     'sourceLanguage' => 'en',
@@ -600,7 +600,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                         ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                     ],
                 ]),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests, &$renderedSnapshots) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$renderRequests, &$renderedSnapshots) {
                     $renderRequests++;
                     $payload = json_decode($request->body(), true);
                     $sourceHtml = (string) ($payload['sourceHtmlSnapshot'] ?? '');
@@ -692,7 +692,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         config()->set('app.url', 'https://example.test');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000061',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -703,7 +703,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000061',
                 'languageCode' => 'fr',
                 'path' => '/application',
@@ -764,7 +764,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         });
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000040',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -774,7 +774,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000040',
                 'languageCode' => 'fr',
                 'path' => '/about',
@@ -783,7 +783,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'fromCache' => false,
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Source title</title><meta name="description" content="Source description"><meta name="keywords" content="source, seo"><meta property="og:title" content="Source OG title"></head><body><main><h1>Bonjour</h1><p>Contenu localise avec assez de detail pour une meta description.</p></main></body></html>',
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
                 'nodes' => [],
             ]),
         ]);
@@ -838,7 +838,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         config()->set('app.url', 'https://example.test');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000040',
                 'sourceLanguage' => 'en',
                 'defaultUrlMode' => 'path',
@@ -847,7 +847,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                 $renderRequests++;
 
                 return Http::response([
@@ -916,8 +916,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                     $renderRequests++;
 
                     return Http::response([
@@ -940,8 +940,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
             Cache::flush();
 
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                     $renderRequests++;
 
                     return Http::response([
@@ -999,8 +999,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                     $renderRequests++;
 
                     return Http::response([
@@ -1080,8 +1080,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$forceRefreshValues, &$sourceRefreshValues, &$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function ($request) use (&$forceRefreshValues, &$sourceRefreshValues, &$renderRequests) {
                     $renderRequests++;
                     $forceRefreshValues[] = (bool) ($request->data()['forceRefreshCache'] ?? false);
                     $sourceRefreshValues[] = (bool) ($request->data()['refreshSourceSnapshot'] ?? false);
@@ -1149,7 +1149,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         config()->set('newtxt.account_settings_cache_ttl', 0);
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000040',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -1159,7 +1159,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                 $renderRequests++;
 
                 return Http::response([
@@ -1226,8 +1226,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => function () use (&$renderRequests) {
                     $renderRequests++;
 
                     return Http::response([
@@ -1271,7 +1271,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
         config()->set('app.url', 'https://example.test');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000030',
                 'publicKey' => 'public-site-key',
                 'sourceLanguage' => 'en',
@@ -1281,7 +1281,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                     ['languageCode' => 'fr', 'displayName' => 'French', 'isDefault' => false],
                 ],
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                 'siteId' => '00000000-0000-0000-0000-000000000030',
                 'languageCode' => 'fr',
                 'path' => '/about',
@@ -1290,7 +1290,7 @@ class SeoMiddlewareIntegrationTest extends TestCase
                 'fromCache' => false,
                 'html' => '<html data-cservice-rendered="translated-html" data-cservice-rendered-language="fr"><head><title>Bonjour rewritten</title></head><body><main><h1>Bonjour rewritten page</h1></main></body></html>',
             ]),
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/translations*' => Http::response([
                 'path' => '/about',
                 'urlMode' => 'path',
                 'translatedUrl' => 'https://example.test/fr/about',
@@ -1370,8 +1370,8 @@ class SeoMiddlewareIntegrationTest extends TestCase
 
         try {
             Http::fake([
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
-                'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/pages/render' => Http::response([
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response($settings),
+                'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/pages/render' => Http::response([
                     'siteId' => '00000000-0000-0000-0000-000000000020',
                     'languageCode' => 'fr',
                     'path' => '/about',

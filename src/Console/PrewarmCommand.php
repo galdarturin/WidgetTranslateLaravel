@@ -30,7 +30,7 @@ class PrewarmCommand extends Command
         $paths = $this->resolvePaths();
 
         if (!$languages) {
-            $this->error('No languages were provided. Use --language or configure target languages in the NewTXT dashboard.');
+            $this->error('No languages were provided. Use --language or configure target languages in the TranslateSEO dashboard.');
             return self::FAILURE;
         }
 

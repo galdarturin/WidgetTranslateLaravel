@@ -19,7 +19,7 @@ class NewtxtCallbackController extends Controller
     }
 
     /**
-     * Handle a signed NewTXT service callback.
+     * Handle a signed TranslateSEO service callback.
      */
     public function __invoke(Request $request): JsonResponse
     {

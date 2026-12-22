@@ -18,7 +18,7 @@ class HealthCommandTest extends TestCase
         Route::middleware('newtxt.render')->get('/public-health-page', fn () => 'ok');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'translationMode' => 'seo',
                 'targetLanguages' => [
                     ['languageCode' => 'en', 'isDefault' => true],
@@ -64,7 +64,7 @@ class HealthCommandTest extends TestCase
         config()->set('newtxt.private_key', 'private-health-key');
 
         Http::fake([
-            'https://api-v1.newtxt.io/api/v1/localization/integrations/laravel/settings' => Http::response([
+            'https://api-v1.translateseo.com/api/v1/localization/integrations/laravel/settings' => Http::response([
                 'widgetSettings' => ['translationMode' => 'client'],
                 'targetLanguages' => [
                     ['languageCode' => 'de', 'isDefault' => false],
